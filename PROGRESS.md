@@ -1,0 +1,59 @@
+# Progress Log — Fasal Nigehbaan (Satellite Crop Advisor)
+
+Resume point: read the latest entry, then "Next steps".
+
+## Environment
+- Windows 10, Python 3.13.9, git 2.52.
+- Node.js v26.13.1 LTS + npm 11.20.0 installed 2026-11-15 via official MSI from nodejs.org
+  (SHA-256 verified), at `C:\Program Files\nodejs`. Already-open terminals need a restart to see it on PATH.
+- Scratch tests live **outside** the competition repo in `X:\STUDY\Hackathon\scratch_tests` (own venv), per the
+  hackathon rule that core code is written Nov 16–28.
+- Scratch venv packages (verified import): rasterio 1.5.2 (GDAL 3.12.2), pystac-client 0.9.1, numpy 2.5.4,
+  shapely, pyproj, httpx, pillow. rasterio installed fine on Python 3.13 — no need for 3.12.
+
+## 2026-11-15 — M0 feasibility tests
+
+| Test | Result | Time | Decision / notes |
+|---|---|---|---|
+| A Weather + ET0 (Open-Meteo) | **PASS** | ~1 s | 21 days (14 past + 7 forecast), ET0 1.9–2.9 mm/day near Faisalabad, plausible for November |
+| B STAC NDVI (Earth Search) | **PASS** (after fix) | 5 s search + 51 s reads for 25 scenes | 23/25 scenes clear over 120 days; NDVI 0.39–0.65; PNG shows within-field variation |
+| C CDSE statistics | not run | – | Optional; needs a Copernicus account |
+| D Urdu TTS | not run | – | Needs a provider key + native listener |
+| E LLM advisory | not run | – | Needs a Gemini key |
+
+### Important finding: double offset bug (Test B)
+- Collection `sentinel-2-l2a`: pixels already have the −1000 offset removed (`earthsearch:boa_offset_applied: true`),
+  but `raster:bands` metadata still says `offset: -0.1`. Applying it gives NDVI > 1 (we saw 1.1–1.37).
+- Collection `sentinel-2-c1-l2a`: raw pixels are exactly +1000 higher and the metadata offset is correct.
+- **Decision:** use `sentinel-2-c1-l2a`; read scale/offset from metadata; set offset = 0 whenever
+  `boa_offset_applied` is true (guard).
+
+### Other observations
+- Sep 18 scene (27.8 % cloud) passed the SCL mask but NDVI dropped 0.65 → 0.39 and recovered → haze.
+  Confirms the PDF's cleaning rule (flag drops > 0.2 that recover) is needed.
+- Speed: 9–20 s per scene read from Pakistan to AWS us-west-2; 51 s total with 8 threads.
+  Above the 15 s target → in M2 use: 16 threads, 90-day default window, cloud pre-filter, per-scene cache
+  (each past scene never changes, so only new scenes are read on repeat analyses), precomputed demo fields.
+- Test polygon (73.199–73.201 E, 31.299–31.3008 N) is a guessed square, probably spans several plots.
+  Replace with real field boundaries for demo fields.
+
+## 2026-11-15 — Git and GitHub setup (local only, NOT pushed)
+- GitHub CLI 2.104.0 installed via official MSI (SHA-256 verified), `C:\Program Files\GitHub CLI\gh.exe`.
+- Local repo initialised: README (with credits table), CONTRIBUTING (branch workflow), `.env.example`,
+  `.gitignore`, `.gitattributes`, backend/ frontend/ docs/ placeholders.
+- Branches: `main`, `develop`, `feature/satellite-engine`, `feature/water-balance`, `feature/advisor-voice`,
+  `feature/frontend-map` (all from the same first commit).
+- PC clock is Pakistan time (+0500). Git Bash `date` shows a wrong "PST" label; trust `git log` dates.
+- Decisions (user): repo **private**, name **fasal-nigehbaan**, created via gh CLI.
+  **Push waits until Nov 16** so the history starts inside the build window. Teammate usernames to be asked
+  after setup. Free private repos can't enforce branch protection, so "no direct pushes to main" is a team rule.
+
+## Next steps
+0. **On/after Nov 16 (PKT):** re-create the first commit so it's genuinely dated Nov 16
+   (`git commit --amend --reset-author --no-edit`, then re-point develop/feature branches), then
+   `gh repo create fasal-nigehbaan --private --source . --push`, push all branches, set `develop` as the
+   default branch for PRs, ask the user for teammate usernames, invite them as collaborators.
+1. M1: backend/ FastAPI skeleton with `/health`; frontend/ Vite + React scaffold.
+2. ~~Decide on Node.js install~~ — done (v26.13.1 LTS).
+3. User: optionally get a Gemini key (aistudio.google.com) for tests D/E; I'll say where to paste it.
+4. Optional: spot-check 2–3 NDVI dates in Copernicus Browser vs the table above.

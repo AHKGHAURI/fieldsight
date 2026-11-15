@@ -1,0 +1,47 @@
+# Fasal Nigehbaan — Satellite Crop Health & Irrigation Advisor
+
+> "We watch your field from space every few days and tell you, in Urdu, whether your crop is healthy and when it needs water."
+
+Capital Youth Expo — Innovation Sprint (04-HK), **Track 4: Smart Agriculture & Climate**.
+Build window Nov 16–28, 2026 · Finale Dec 2, 2026.
+
+## What it does
+1. The farmer draws their field on a satellite map, picks the crop and sowing date.
+2. The backend reads free **Sentinel-2** images and computes a crop-health (**NDVI**) time series and a within-field weak/strong zone map.
+3. A transparent **FAO-56 water-balance model** (crop coefficient × evapotranspiration − rain) using **Open-Meteo** weather estimates when to irrigate.
+4. Simple rules turn this into a **Green / Yellow / Red** status with reasons and a confidence level.
+5. An LLM only *phrases* the computed facts in simple **Urdu / Roman Urdu** (template fallback if it fails), and text-to-speech reads it aloud.
+6. "I irrigated" resets the water balance so advice stays accurate.
+
+This is a **decision-support advisory**, not an automatic irrigation controller. NDVI shows crop vigour, not soil moisture.
+
+## Status
+Under construction. See [PROGRESS.md](PROGRESS.md) for the current state and next steps.
+
+## Repository layout
+```
+backend/    Python FastAPI service (satellite, weather, water balance, rules, advisory, TTS, cache)
+frontend/   React + Vite + Leaflet web app
+docs/       Design notes, validation results, pitch material
+```
+
+## Branching workflow
+See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: never commit straight to `main`; work on a `feature/*` branch, open a pull request into `develop`; `develop` is merged into `main` only for tested, demo-ready releases.
+
+## Setup
+Instructions will be added as each part is built. Requirements so far: Python 3.12+ and Node.js 20+.
+Copy `.env.example` to `.env` and fill in keys (never commit `.env`).
+
+## Credits and external services
+The hackathon rules require every external API, dataset and library to be disclosed.
+
+| Item | Use | Licence / terms |
+|---|---|---|
+| Sentinel-2 L2A imagery (Copernicus / ESA) | Satellite images for NDVI | Copernicus open data licence |
+| Earth Search STAC (Element 84, AWS Open Data) | Searching and reading Sentinel-2 Collection 1 | Free, no account |
+| Open-Meteo forecast API | Weather, rain, FAO reference ET0 | CC BY 4.0, non-commercial free tier |
+| FAO Irrigation and Drainage Paper 56 | Crop coefficients (Kc) and water-balance method | Cited reference |
+| pystac-client, rasterio, numpy, shapely, pyproj, httpx, Pillow | Backend geospatial processing | Open source |
+| FastAPI, Uvicorn | Backend API | Open source |
+| React, Vite, Leaflet, react-leaflet, Recharts | Frontend | Open source |
+| *To be added:* basemap provider, LLM (Gemini/Groq), TTS provider | | |
