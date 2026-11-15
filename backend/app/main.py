@@ -4,11 +4,15 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-from fastapi import FastAPI, HTTPException
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .cache import DailyCache
+from .cache import DailyCache, SceneCache
+from .overlay import render_png, to_lonlat
+from .zones import analyze_zones
 from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize_polygon
 from .health import run_checks
 from .satellite import SatelliteError, ndvi_series
@@ -34,6 +38,7 @@ app.add_middleware(
 )
 
 daily_cache = DailyCache(config.CACHE_DIR)
+scene_cache = SceneCache(config.CACHE_DIR)
 MAX_SEASON_AGE_DAYS = 400
 
 
@@ -41,6 +46,24 @@ MAX_SEASON_AGE_DAYS = 400
 def health():
     """Status of satellite, weather, LLM and TTS providers."""
     return run_checks()
+
+
+@app.get("/api/ndvi-image")
+def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
+               day: date = Query(..., alias="date"),
+               mode: Literal["ndvi", "zones"] = "ndvi"):
+    """Transparent PNG of a field's NDVI (or zones) on a date; bounds in the X-Bounds header (W,S,E,N).
+
+    Only works for fields and dates already analysed (pixels come from the scene cache).
+    """
+    hit = scene_cache.find_by_date(field_id, day.isoformat())
+    if hit is None:
+        raise HTTPException(status_code=404, detail="No clear image cached for this field and date; analyse first")
+    meta, arr = hit
+    png, bounds = render_png(arr, meta["crs"], meta["transform"], mode=mode)
+    return Response(content=png, media_type="image/png",
+                    headers={"X-Bounds": ",".join(map(str, bounds)), "Cache-Control": "public, max-age=86400",
+                             "Access-Control-Expose-Headers": "X-Bounds"})
 
 
 @app.post("/api/analyze")
@@ -77,10 +100,20 @@ def analyze(req: AnalyzeRequest):
         sat_future = ex.submit(ndvi_series, polygon, req.days_back, today)
         water_future = ex.submit(weather_and_balance, polygon, today, req.crop, req.sowing_date,
                                  req.soil, irrigations)
+        zones = None
         try:
             ndvi = sat_future.result()
-            ndvi.pop("_latest_array", None)  # used by the map overlay in M4; not JSON
+            latest_arr, latest_meta = ndvi.pop("_latest_array", None), ndvi.pop("_latest_meta", None)
             ndvi.pop("field_id", None)
+            zones = analyze_zones(latest_arr)
+            if latest_arr is not None:
+                _, bounds = to_lonlat(latest_arr, latest_meta["crs"], latest_meta["transform"])
+                day = latest_meta["date"]
+                zones["overlay"] = {
+                    "date": day, "bounds": bounds,  # (west, south, east, north)
+                    "ndvi_url": f"/api/ndvi-image?field_id={fid}&date={day}&mode=ndvi",
+                    "zones_url": f"/api/ndvi-image?field_id={fid}&date={day}&mode=zones",
+                }
         except SatelliteError as exc:
             log.warning("satellite failed: %s", exc)
             ndvi, errors["satellite"] = None, str(exc)
@@ -100,6 +133,7 @@ def analyze(req: AnalyzeRequest):
         "request": {"crop": req.crop, "sowing_date": req.sowing_date.isoformat() if req.sowing_date else None,
                     "soil": req.soil, "days_back": req.days_back, "irrigations": irrigations},
         "ndvi": ndvi,
+        "zones": zones,
         "weather": water["weather"] if water else None,
         "water_balance": water["water_balance"] if water else None,
         "notes": water["notes"] if water else [],

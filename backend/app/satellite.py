@@ -177,7 +177,8 @@ def ndvi_series(polygon: dict, days_back: int, today: date | None = None,
                 cache: SceneCache | None = None, search_cache: SearchCache | None = None) -> dict:
     """NDVI time series for a normalized polygon over the last `days_back` days.
 
-    Returns a JSON-ready dict plus the latest clear scene's NDVI array under "_latest_array".
+    Returns a JSON-ready dict plus the latest clear scene's NDVI array and metadata under
+    "_latest_array" / "_latest_meta" (not JSON; the caller removes them).
     """
     t0 = time.perf_counter()
     today = today or date.today()
@@ -237,4 +238,5 @@ def ndvi_series(polygon: dict, days_back: int, today: date | None = None,
                    "scenes_from_cache": len(items) - len(to_read), "scenes_failed": failed,
                    "total_s": round(time.perf_counter() - t0, 2)},
         "_latest_array": latest_arr,
+        "_latest_meta": latest_meta,
     }
