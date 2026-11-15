@@ -62,6 +62,25 @@ Resume point: read the latest entry, then "Next steps".
     Browser test: drew a polygon; logged coords [73.08, 31.42] (correct order); 105.0 acres matched manual calc.
 - Dev servers: backend `uvicorn app.main:app --port 8000` (from backend/), frontend `npm run dev` (port 5173).
 
+## 2026-11-16 — M2 satellite engine (branch `feature/satellite-engine`, committed locally, NOT pushed)
+- Branch fast-forwarded onto `feature/m1-skeleton` (PR #1 still open/unmerged).
+- New: `geo.py`, `timeseries.py`, `cache.py`, `satellite.py`, `schemas.py`; `POST /api/analyze` returns the NDVI part.
+- Accuracy: values identical to Day-1 Test B (e.g. Aug 22 0.6426 vs 0.643); Sep 18 haze auto-flagged.
+- Bugs found and fixed during live tests:
+  1. Persistent per-process read failures (`TIFFReadEncodedTile() failed`). Cause: GDAL keeps a corrupt
+     downloaded block in memory, so same-process retries fail instantly. Fix: retries add `?attempt=N` to the
+     URL (new file for GDAL; S3 ignores it), 3 attempts with backoff; `VSI_CACHE` off; 12 threads.
+     Result: 0 failures in 4 consecutive cold runs.
+  2. `boundless=True` reads were ~50 % slower; now only used when the field touches a tile edge.
+  3. Swapped [lat, lon] was accepted (analysed the Arctic). Now rejected with a clear message
+     when the swapped point falls in Pakistan.
+  4. Warm runs were still 10-16 s because STAC search takes 5-10 s from Pakistan; search results now
+     cached 6 h.
+- Timing (API, 25 scenes, 120 days): first analysis 63 s; later same day 0.5 s; repeat 0.23 s.
+  First-analysis time is network latency to AWS us-west-2; expect much faster from a US/EU host.
+  Mitigations still planned: precompute demo fields (M7), progress message in UI.
+- Tests: 20 unit tests pass (cleaning, haze, trend, cache, geometry, offset guard, swapped coords).
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
