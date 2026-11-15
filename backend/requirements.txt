@@ -1,0 +1,18 @@
+# Web API
+fastapi==0.163.1
+uvicorn==0.54.0
+python-dotenv==1.2.4
+
+# Satellite / geospatial (versions verified in Day-1 Test B, 2026-11-15)
+pystac-client==0.9.1
+rasterio==1.5.2
+numpy==2.5.4
+shapely==2.2.0
+pyproj==3.8.0
+pillow==13.0.0
+
+# HTTP (weather, health checks)
+httpx==0.28.1
+
+# Tests
+pytest==9.2.0

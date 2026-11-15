@@ -29,8 +29,10 @@ docs/       Design notes, validation results, pitch material
 See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: never commit straight to `main`; work on a `feature/*` branch, open a pull request into `develop`; `develop` is merged into `main` only for tested, demo-ready releases.
 
 ## Setup
-Instructions will be added as each part is built. Requirements so far: Python 3.12+ and Node.js 20+.
-Copy `.env.example` to `.env` and fill in keys (never commit `.env`).
+Requirements: Python 3.12+ and Node.js 20+.
+1. Backend: see [backend/README.md](backend/README.md). Run with `uvicorn app.main:app --reload --port 8000`.
+2. Frontend: see [frontend/README.md](frontend/README.md). Run with `npm install && npm run dev`, then open http://localhost:5173.
+3. Optional: copy `.env.example` to `.env` and fill in API keys. Never commit `.env`.
 
 ## Credits and external services
 The hackathon rules require every external API, dataset and library to be disclosed.
@@ -42,6 +44,8 @@ The hackathon rules require every external API, dataset and library to be disclo
 | Open-Meteo forecast API | Weather, rain, FAO reference ET0 | CC BY 4.0, non-commercial free tier |
 | FAO Irrigation and Drainage Paper 56 | Crop coefficients (Kc) and water-balance method | Cited reference |
 | pystac-client, rasterio, numpy, shapely, pyproj, httpx, Pillow | Backend geospatial processing | Open source |
-| FastAPI, Uvicorn | Backend API | Open source |
-| React, Vite, Leaflet, react-leaflet, Recharts | Frontend | Open source |
-| *To be added:* basemap provider, LLM (Gemini/Groq), TTS provider | | |
+| FastAPI, Uvicorn, python-dotenv, pytest | Backend API and tests | Open source |
+| React, Vite, Leaflet, react-leaflet | Frontend and map | Open source |
+| Leaflet-Geoman (free edition) | Drawing the field polygon | MIT |
+| Esri World Imagery basemap | Satellite background map | Esri terms of use; attribution shown on the map |
+| *To be added:* Recharts, LLM (Gemini/Groq), TTS provider | | |
