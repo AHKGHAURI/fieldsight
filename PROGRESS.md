@@ -63,7 +63,9 @@ Resume point: read the latest entry, then "Next steps".
 - Dev servers: backend `uvicorn app.main:app --port 8000` (from backend/), frontend `npm run dev` (port 5173).
 
 ## Next steps
-0. ~~Push on Nov 16~~ done. Still to do: invite teammates (need GitHub usernames).
+0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
+   Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
+   https://github.com/AHKGHAURI/fasal-nigehbaan/invitations). Roles per CONTRIBUTING.md still to be assigned.
 0b. **Old plan, kept for reference:** re-create the first commit so it's genuinely dated Nov 16
    (`git commit --amend --reset-author --no-edit`, then re-point develop/feature branches), then
    `gh repo create fasal-nigehbaan --private --source . --push`, push all branches, set `develop` as the
