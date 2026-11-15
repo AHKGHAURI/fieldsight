@@ -50,17 +50,19 @@ class SceneCache:
                       lambda f: np.savez_compressed(f, ndvi=arr, meta=np.array(json.dumps(meta))))
 
 
-class SearchCache:
-    """Catalogue search results per field, valid for `ttl_s` seconds (new scenes arrive every few days)."""
+class TTLCache:
+    """JSON values that expire after `ttl_s` seconds."""
+
+    subdir = "ttl"
 
     def __init__(self, root: Path, ttl_s: float):
-        self.root = Path(root) / "search"
+        self.root = Path(root) / self.subdir
         self.ttl_s = ttl_s
 
     def _path(self, key: str) -> Path:
         return self.root / f"{key}.json"
 
-    def get(self, key: str, now: float | None = None) -> list[dict] | None:
+    def get(self, key: str, now: float | None = None):
         now = time.time() if now is None else now
         try:
             data = json.loads(self._path(key).read_text(encoding="utf-8"))
@@ -70,10 +72,22 @@ class SearchCache:
             return None
         return data["items"]
 
-    def put(self, key: str, items: list[dict], now: float | None = None) -> None:
+    def put(self, key: str, items, now: float | None = None) -> None:
         payload = {"saved_at": time.time() if now is None else now, "items": items}
         data = json.dumps(payload).encode("utf-8")
         _atomic_write(self._path(key), lambda f: f.write(data))
+
+
+class SearchCache(TTLCache):
+    """Catalogue search results per field (new scenes arrive every few days)."""
+
+    subdir = "search"
+
+
+class WeatherCache(TTLCache):
+    """Weather per location (forecasts update a few times a day)."""
+
+    subdir = "weather"
 
 
 class DailyCache:

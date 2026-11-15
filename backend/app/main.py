@@ -1,6 +1,8 @@
 """Fasal Nigehbaan API entry point. Run: uvicorn app.main:app --reload (from backend/)."""
+import hashlib
 import logging
-from datetime import date
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,13 +13,17 @@ from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize
 from .health import run_checks
 from .satellite import SatelliteError, ndvi_series
 from .schemas import AnalyzeRequest
+from .water import weather_and_balance
+from .waterbalance import WaterBalanceError
+from .weather import WeatherError
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Fasal Nigehbaan API",
     description="Satellite crop health and irrigation advisory (decision support, not an irrigation controller).",
-    version="0.2.0",
+    version="0.3.0",
 )
 
 app.add_middleware(
@@ -28,6 +34,7 @@ app.add_middleware(
 )
 
 daily_cache = DailyCache(config.CACHE_DIR)
+MAX_SEASON_AGE_DAYS = 400
 
 
 @app.get("/api/health")
@@ -38,7 +45,7 @@ def health():
 
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest):
-    """Analyse a field. M2: satellite NDVI time series (weather, water balance and advice come next)."""
+    """Analyse a field: satellite NDVI series + weather + water balance (advice comes in a later milestone)."""
     try:
         polygon = normalize_polygon(req.polygon.model_dump())
     except FieldGeometryError as exc:
@@ -50,27 +57,56 @@ def analyze(req: AnalyzeRequest):
                             detail=f"Field is too large ({area / 10_000:.0f} ha); limit is {config.MAX_FIELD_HECTARES:.0f} ha")
 
     today = date.today()
-    cache_key = f"{field_id(polygon)}_{req.days_back}_{today.isoformat()}"
+    if req.sowing_date and req.sowing_date > today:
+        raise HTTPException(status_code=422, detail="Sowing date is in the future")
+    if req.sowing_date and req.sowing_date < today - timedelta(days=MAX_SEASON_AGE_DAYS):
+        raise HTTPException(status_code=422, detail="Sowing date is more than a year ago")
+
+    # Same field + same inputs + same day -> stored result (every input is part of the key)
+    fid = field_id(polygon)
+    req_hash = hashlib.sha1(req.model_dump_json(exclude={"polygon"}).encode()).hexdigest()[:10]
+    cache_key = f"{fid}_{req_hash}_{today.isoformat()}"
     cached = daily_cache.get(cache_key)
     if cached:
         cached["cached"] = True
         return cached
 
-    try:
-        ndvi = ndvi_series(polygon, req.days_back, today=today)
-    except SatelliteError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    ndvi.pop("_latest_array", None)  # used by the map overlay in M4; not JSON
+    irrigations = [{"date": e.date.isoformat(), "depth_mm": e.depth_mm} for e in req.irrigations]
+    errors = {}
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        sat_future = ex.submit(ndvi_series, polygon, req.days_back, today)
+        water_future = ex.submit(weather_and_balance, polygon, today, req.crop, req.sowing_date,
+                                 req.soil, irrigations)
+        try:
+            ndvi = sat_future.result()
+            ndvi.pop("_latest_array", None)  # used by the map overlay in M4; not JSON
+            ndvi.pop("field_id", None)
+        except SatelliteError as exc:
+            log.warning("satellite failed: %s", exc)
+            ndvi, errors["satellite"] = None, str(exc)
+        try:
+            water = water_future.result()
+        except (WeatherError, WaterBalanceError) as exc:
+            log.warning("weather/water balance failed: %s", exc)
+            water, errors["weather"] = None, str(exc)
+
+    if ndvi is None and water is None:
+        raise HTTPException(status_code=503, detail=errors)
 
     result = {
-        "field_id": ndvi.pop("field_id"),
+        "field_id": fid,
         "field": {"area_ha": round(area / 10_000, 2), "area_acres": round(area / SQ_M_PER_ACRE, 2),
                   "approx_pixels": round(area / 100)},
         "request": {"crop": req.crop, "sowing_date": req.sowing_date.isoformat() if req.sowing_date else None,
-                    "soil": req.soil, "days_back": req.days_back},
+                    "soil": req.soil, "days_back": req.days_back, "irrigations": irrigations},
         "ndvi": ndvi,
+        "weather": water["weather"] if water else None,
+        "water_balance": water["water_balance"] if water else None,
+        "notes": water["notes"] if water else [],
+        "errors": errors,
         "cached": False,
     }
-    if not ndvi["timing"]["scenes_failed"]:  # don't freeze an incomplete result for the whole day
+    # Don't freeze an incomplete result for the whole day
+    if not errors and not (ndvi and ndvi["timing"]["scenes_failed"]):
         daily_cache.put(cache_key, result)
     return result

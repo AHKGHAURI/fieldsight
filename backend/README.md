@@ -27,6 +27,19 @@ uvicorn app.main:app --reload --port 8000
  "crop": "wheat", "sowing_date": "2026-11-10", "soil": "loam", "days_back": 120}
 ```
 Coordinates are **[longitude, latitude]**. If they look swapped, the request is rejected.
+Optional: `"irrigations": [{"date": "2026-11-06", "depth_mm": 50}]`. Omit `depth_mm` to mean the field was fully refilled (the "I irrigated" button).
+
+The response also has:
+- `weather`: 14 past days and a 7-day forecast (ET0, rain, temperature), plus `next_3d` totals
+- `water_balance`: needs `crop` and `sowing_date`. Contains:
+  - `days_after_sowing`, `stage`, `kc_today`
+  - bucket size: `taw_mm`, `raw_mm`
+  - `depletion_now_mm`, `irrigate_now`, `irrigate_by`, `days_until_irrigation`, `suggested_depth_mm` (net depth to refill)
+  - `daily` rows
+- `notes`: honest caveats, e.g. when the start of the balance had to be assumed
+- `errors`: if one engine fails, the other's result is still returned
+
+Crop coefficients, root depths, soil water capacity and p live in `app/data/crops.json`. They are approximate FAO-56 values, editable, and still to be reviewed by an agronomist.
 Returns `field` (area), and `ndvi` with:
 - `series`: one entry per satellite date, with `status` `ok` / `haze` / `cloudy` and a `smoothed` value (3-point median of ok scenes)
 - `summary`: latest clear value, `data_age_days`, `trend_per_10d`
@@ -62,6 +75,10 @@ app/schemas.py     request models
 app/geo.py         polygon validation (incl. swapped lat/lon), geodesic area, field id
 app/satellite.py   Engine 1: STAC search, windowed COG reads, cloud mask, NDVI, parallel + cached
 app/timeseries.py  haze flagging, smoothing, summary (pure functions)
-app/cache.py       scene / search / daily file caches
+app/cache.py       scene / search / weather / daily file caches
+app/weather.py     Open-Meteo daily ET0, rain, temperature (cached 1 h)
+app/waterbalance.py Engine 3: Kc x ET0 soil bucket, irrigate-by date (pure functions)
+app/water.py       glue: weather window + balance start date + caveat notes
+app/data/crops.json editable crop / soil assumptions
 tests/          pytest tests
 ```
