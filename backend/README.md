@@ -46,7 +46,14 @@ The response also has:
 
 - `status` (green / yellow / red), `confidence` (high / medium / low), `facts` and `advice`:
   - `facts`: the build guide's facts JSON (section 5.5). Every number the advice may use lives here. `reasons` are codes plus their numbers, e.g. `{"code": "irrigate_soon", "days": 2, "date": "2026-11-22", "depth_mm": 50}`.
-  - `advice.ur`, `advice.roman_ur`, `advice.en`: each has `headline`, `lines`, `confidence` and the full `text`. `advice.source` is `template`.
+  - `advice.ur`, `advice.roman_ur`, `advice.en`: each has `headline`, `confidence`, the full `text` and its `source` (`gemini`, `groq` or `template`). `advice.template` keeps the template wording, and `advice.rejected` lists any LLM text that failed the checks.
+
+**LLM wording (`app/llm.py`).** Gemini, then Groq, rephrase the facts. The model only sees crop, days after sowing, the alert in words (never colours), the confidence and the reason list. Each language is checked:
+- no number that isn't in the facts (Urdu digits are converted first)
+- 15–110 words
+- the right script
+
+Any language that fails falls back to the next provider, then to the template. Set `ADVICE_USE_LLM=false` in `.env` to always use the templates. A fresh analysis takes about 10 s extra with the LLM; same-day repeats are cached.
 
 Rules (`app/rules.py`, thresholds at the top of the file):
 
@@ -108,6 +115,7 @@ app/data/crops.json editable crop / soil assumptions
 app/zones.py       Engine 2: percentile zone map, weak area, compass location (pure numpy)
 app/overlay.py     reproject UTM -> lat/lon, NDVI colour scale / zone colours -> PNG
 app/rules.py       Engine 4: rules R1-R6 + confidence -> facts (pure functions)
-app/advisor.py     Engine 5 (text): Urdu / Roman Urdu / English templates from facts
+app/advisor.py     Engine 5 (text): Urdu / Roman Urdu / English templates from facts + number guard
+app/llm.py         Gemini -> Groq rewording with checks and template fallback
 tests/          pytest tests
 ```

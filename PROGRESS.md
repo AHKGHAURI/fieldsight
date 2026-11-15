@@ -122,8 +122,24 @@ Resume point: read the latest entry, then "Next steps".
 - Live (test field): young wheat -> yellow (uneven), no water this week, high confidence; sugarcane with
   unknown history -> red, irrigate today ~80 mm, **low** confidence + "press I irrigated"; same field irrigated
   10 days ago -> next water around 20 Nov, high confidence. 29-50 words per advice.
-- **Not done yet:** Gemini/Groq wording (waiting for an API key so it can be tested live). Urdu text must be
-  reviewed by a native speaker (PDF Test E).
+- **Not done yet:** Urdu text must be reviewed by a native speaker (PDF Test E).
+
+## 2026-11-16 — LLM wording (Test E), same branch
+- User added Gemini + Groq keys to `PROJECT/.env` (git-ignored). Both verified by listing models.
+  Models chosen from those lists: `gemini-3.5-flash`, Groq `openai/gpt-oss-120b` (overridable in .env).
+- `llm.py`: Gemini -> Groq -> template. Each language is checked: numbers only from facts (Urdu digits
+  converted), 15-110 words, right script. `ADVICE_USE_LLM=false` switches to templates only.
+- First live run: guard rejected all Gemini texts (they added image date 15 Nov, raw NDVI 0.5914, today's date);
+  Groq passed but **both models read status "yellow" as the crop being yellow**. Fix: the model now sees only
+  crop, days after sowing, alert in words, confidence and the reason list. Gemini thinking set to "low"
+  (5.0 s -> 2.5 s on a short prompt).
+- Second live run: Gemini text passed in all 3 scenarios and languages, no colours, numbers correct.
+  Fresh analysis ~10-12 s with LLM (0.3 s cached).
+- **For the Urdu reviewer:** Gemini mixes English words ("crop health check karein", "پیچز"), has a typo
+  (معائن -> معائنہ) and some stiff phrases. Compare `advice.template` with the Gemini text and choose; set
+  `ADVICE_USE_LLM=false` if the templates are better.
+- Tests: 97 pass (9 new, fake providers, offline).
+- Idea for M6: show template advice instantly and fetch LLM wording in the background (hides the ~10 s).
 
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,

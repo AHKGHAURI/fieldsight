@@ -4,6 +4,7 @@ Hand-written templates: always available, no API key, and they only use numbers 
 They are the fallback for (and the reference to check) any LLM wording added later.
 The Urdu still needs review by a native speaker (build guide section 7, Test E).
 """
+import re
 from datetime import date
 
 LANGS = ("ur", "roman_ur", "en")
@@ -166,3 +167,30 @@ def build_advice(facts: dict, lang: str) -> dict:
 
 def build_all(facts: dict) -> dict:
     return {lang: build_advice(facts, lang) for lang in LANGS} | {"source": "template"}
+
+
+# ---- guard for LLM wording -----------------------------------------------------------------------
+_EASTERN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+_NUM = re.compile(r"\d+(?:\.\d+)?")
+
+
+def numbers_in(text: str) -> set[str]:
+    """Numbers in a text, with Urdu/Arabic digits converted and trailing .0 removed."""
+    found = _NUM.findall(text.translate(_EASTERN_DIGITS))
+    return {f"{float(n):g}" for n in found}
+
+
+def allowed_numbers(facts: dict) -> set[str]:
+    """Every number the advice may contain: reason parameters, days after sowing, day-of-month of dates."""
+    allowed = set()
+    for r in facts["reasons"]:
+        for k, v in r.items():
+            if isinstance(v, bool):
+                continue
+            if isinstance(v, (int, float)):
+                allowed |= {f"{float(v):g}", f"{float(round(v)):g}"}
+            if k == "date":
+                allowed.add(str(date.fromisoformat(v).day))
+    if facts.get("days_after_sowing") is not None:
+        allowed.add(f"{float(facts['days_after_sowing']):g}")
+    return allowed

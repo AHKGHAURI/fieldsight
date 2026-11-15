@@ -12,6 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import config
 from .cache import DailyCache, SceneCache
 from .advisor import build_all
+from .llm import build_advice_llm
+from .llm import providers as llm_providers
 from .overlay import render_png, to_lonlat
 from .rules import evaluate
 from .zones import analyze_zones
@@ -135,7 +137,7 @@ def analyze(req: AnalyzeRequest):
     result = {
         "status": facts["status"],
         "confidence": facts["confidence"],
-        "advice": build_all(facts),
+        "advice": build_advice_llm(facts) if llm_providers() else build_all(facts),
         "facts": facts,
         "field_id": fid,
         "field": {"area_ha": round(area / 10_000, 2), "area_acres": round(area / SQ_M_PER_ACRE, 2),
