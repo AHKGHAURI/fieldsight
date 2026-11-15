@@ -11,7 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .cache import DailyCache, SceneCache
+from .advisor import build_all
 from .overlay import render_png, to_lonlat
+from .rules import evaluate
 from .zones import analyze_zones
 from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize_polygon
 from .health import run_checks
@@ -68,7 +70,7 @@ def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
 
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest):
-    """Analyse a field: satellite NDVI series + weather + water balance (advice comes in a later milestone)."""
+    """Analyse a field: satellite NDVI + zones + weather + water balance -> status, confidence and advice."""
     try:
         polygon = normalize_polygon(req.polygon.model_dump())
     except FieldGeometryError as exc:
@@ -126,7 +128,15 @@ def analyze(req: AnalyzeRequest):
     if ndvi is None and water is None:
         raise HTTPException(status_code=503, detail=errors)
 
+    weather = water["weather"] if water else None
+    balance = water["water_balance"] if water else None
+    facts = evaluate(today, fid, req.crop, ndvi, zones, balance, weather)
+
     result = {
+        "status": facts["status"],
+        "confidence": facts["confidence"],
+        "advice": build_all(facts),
+        "facts": facts,
         "field_id": fid,
         "field": {"area_ha": round(area / 10_000, 2), "area_acres": round(area / SQ_M_PER_ACRE, 2),
                   "approx_pixels": round(area / 100)},
@@ -134,8 +144,8 @@ def analyze(req: AnalyzeRequest):
                     "soil": req.soil, "days_back": req.days_back, "irrigations": irrigations},
         "ndvi": ndvi,
         "zones": zones,
-        "weather": water["weather"] if water else None,
-        "water_balance": water["water_balance"] if water else None,
+        "weather": weather,
+        "water_balance": balance,
         "notes": water["notes"] if water else [],
         "errors": errors,
         "cached": False,

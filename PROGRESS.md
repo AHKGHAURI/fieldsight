@@ -111,6 +111,20 @@ Resume point: read the latest entry, then "Next steps".
 - Gotcha: switching git branches while `npm run dev` runs made Vite restart without its config (lost the
   `/api` proxy). Restart the dev server after switching branches.
 
+## 2026-11-16 — M5 rules + advice (branch `feature/advisor-voice`, from M4; local only)
+- `rules.py`: R1-R6 + confidence -> facts JSON (PDF 5.5). Reasons are codes + numbers, so wording can't
+  change numbers. R4 turns "irrigate soon" into "wait for rain" (yellow). Unknown irrigation history -> low confidence.
+- `advisor.py`: template advice in Urdu, Roman Urdu and English (no API key needed); it is the fallback for any LLM.
+- `/api/analyze` now returns `status`, `confidence`, `facts`, `advice` {ur, roman_ur, en}.
+- Tests: 88 pass. 16 rule scenarios (PDF asks for 10+), plus a check that the advice in all 3 languages uses
+  only numbers from the facts. A test caught a bug: facts carried a weak zone even when R3 did not fire,
+  so an LLM could have mentioned it. Fixed.
+- Live (test field): young wheat -> yellow (uneven), no water this week, high confidence; sugarcane with
+  unknown history -> red, irrigate today ~80 mm, **low** confidence + "press I irrigated"; same field irrigated
+  10 days ago -> next water around 20 Nov, high confidence. 29-50 words per advice.
+- **Not done yet:** Gemini/Groq wording (waiting for an API key so it can be tested live). Urdu text must be
+  reviewed by a native speaker (PDF Test E).
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
