@@ -20,7 +20,7 @@ from .zones import analyze_zones
 from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize_polygon
 from .health import run_checks
 from .satellite import SatelliteError, ndvi_series
-from .schemas import AnalyzeRequest
+from .schemas import AdviceRequest, AnalyzeRequest
 from .water import weather_and_balance
 from .waterbalance import WaterBalanceError
 from .weather import WeatherError
@@ -68,6 +68,18 @@ def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
     return Response(content=png, media_type="image/png",
                     headers={"X-Bounds": ",".join(map(str, bounds)), "Cache-Control": "public, max-age=86400",
                              "Access-Control-Expose-Headers": "X-Bounds"})
+
+
+@app.post("/api/advice")
+def advice(req: AdviceRequest):
+    """Reword already-computed facts with the LLM (checked; template fallback). Lets the app show the
+    template advice instantly and swap in the LLM wording when it arrives."""
+    facts = req.model_dump()
+    facts["reasons"] = [r.model_dump() for r in req.reasons]
+    try:
+        return build_advice_llm(facts) if llm_providers() else build_all(facts)
+    except (KeyError, ValueError, TypeError) as exc:  # unknown reason code / malformed parameters
+        raise HTTPException(status_code=422, detail=f"Invalid facts: {exc}") from exc
 
 
 @app.post("/api/analyze")
@@ -137,7 +149,8 @@ def analyze(req: AnalyzeRequest):
     result = {
         "status": facts["status"],
         "confidence": facts["confidence"],
-        "advice": build_advice_llm(facts) if llm_providers() else build_all(facts),
+        "advice": build_advice_llm(facts) if (req.use_llm and llm_providers()) else build_all(facts),
+        "llm_available": bool(llm_providers()),
         "facts": facts,
         "field_id": fid,
         "field": {"area_ha": round(area / 10_000, 2), "area_acres": round(area / SQ_M_PER_ACRE, 2),

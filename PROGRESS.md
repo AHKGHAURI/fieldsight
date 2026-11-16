@@ -141,6 +141,23 @@ Resume point: read the latest entry, then "Next steps".
 - Tests: 97 pass (9 new, fake providers, offline).
 - Idea for M6: show template advice instantly and fetch LLM wording in the background (hides the ~10 s).
 
+## 2026-11-16 — M6 frontend dashboard (branch `feature/frontend-map`, from advisor branch; local only)
+- Backend: `use_llm` flag on `/api/analyze` and new `POST /api/advice` (rewords facts; 422 on unknown reason codes).
+  The app shows template advice at once and swaps in the LLM wording. 102 backend tests pass.
+- Frontend: home (draw / locate / form / My fields), dashboard (status card, irrigate-by, advice, Listen,
+  I irrigated, overlay switch + legend, crop-health and soil-water charts, weather strip), About page,
+  3 languages with RTL + Nastaliq font for Urdu, big-text mode, server dot. Recharts 3.10.1 added.
+- "I irrigated" and My fields are kept in localStorage (no server state); irrigations are sent with each analysis.
+  (The PDF lists a `/api/irrigated` endpoint; that needs server storage and accounts, so it was not built.)
+- Browser-tested: saved field -> card 5.9 s, LLM wording +4.6 s; overlay, layer switch, 3 charts, 7 weather days;
+  I irrigated: "20 Nov" -> "Not this week" in 0.5 s, saved and button disabled; Urdu RTL + Nastaliq; big text;
+  phone width 375 px with no horizontal scroll; drawing a new field -> form -> first analysis.
+- Fixed while testing: "1 days old" plural; untranslated form labels; UTC day shift in the water chart range;
+  first-time message said "up to a minute" but the real run took **139 s** (7 reads needed a retry, Gemini timed
+  out once and Groq answered). Message now says 1-2 minutes.
+- Findings: this browser has **no Urdu voice** (en-GB / en-US only), which the app reports, so a server TTS is needed.
+  JS bundle is 312 KB gzipped (Recharts); code-split later.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

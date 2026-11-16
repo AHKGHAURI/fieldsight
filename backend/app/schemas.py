@@ -29,3 +29,18 @@ class AnalyzeRequest(BaseModel):
     language: Literal["ur", "roman_ur", "en"] = "ur"
     days_back: int = Field(config.S2_DEFAULT_DAYS_BACK, ge=10, le=365)
     irrigations: list[IrrigationEvent] = Field(default_factory=list, max_length=100)
+    use_llm: bool = Field(True, description="False: template advice only (fast); fetch LLM wording via /api/advice")
+
+
+class Reason(BaseModel, extra="allow"):
+    code: str
+
+
+class AdviceRequest(BaseModel):
+    """Facts as returned by /api/analyze; only the fields the wording needs are used."""
+    crop: Crop | None = None
+    days_after_sowing: int | None = None
+    status: Literal["green", "yellow", "red"]
+    confidence: Literal["high", "medium", "low"]
+    action: str | None = None
+    reasons: list[Reason] = Field(..., max_length=20)
