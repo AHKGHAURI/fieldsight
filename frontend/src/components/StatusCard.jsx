@@ -23,6 +23,7 @@ function IrrigateBy({ facts, lang }) {
 
 export default function StatusCard({ result, advice, lang, improving, onIrrigated, irrigatedToday }) {
   const [speaking, setSpeaking] = useState(false)
+  const [preparing, setPreparing] = useState(false)
   const [voiceMsg, setVoiceMsg] = useState('')
   const facts = result.facts
   const a = advice[lang]
@@ -32,13 +33,19 @@ export default function StatusCard({ result, advice, lang, improving, onIrrigate
   useEffect(() => () => stopSpeaking(), [])
 
   const togglePlay = async () => {
-    if (speaking) {
+    if (speaking || preparing) {
       stopSpeaking()
       setSpeaking(false)
+      setPreparing(false)
       return
     }
-    const ok = await speak(a.text, lang, { onEnd: () => setSpeaking(false) })
-    if (ok) setSpeaking(true)
+    // Roman Urdu is the same spoken language as Urdu: play the Urdu audio
+    const voiceLang = lang === 'en' ? 'en' : 'ur'
+    setVoiceMsg('')
+    setPreparing(true)
+    const how = await speak(advice[voiceLang].text, voiceLang, { onEnd: () => setSpeaking(false) })
+    setPreparing(false)
+    if (how) setSpeaking(true)
     else setVoiceMsg(t('noVoice', lang))
   }
 
@@ -65,7 +72,7 @@ export default function StatusCard({ result, advice, lang, improving, onIrrigate
 
       <div className="actions">
         <button className="btn btn-primary btn-big" onClick={togglePlay}>
-          {speaking ? `■ ${t('stop', lang)}` : `▶ ${t('play', lang)}`}
+          {preparing ? `⏳ ${t('preparingVoice', lang)}` : speaking ? `■ ${t('stop', lang)}` : `▶ ${t('play', lang)}`}
         </button>
         {facts.action && (
           <button className="btn btn-big" onClick={onIrrigated} disabled={irrigatedToday}>

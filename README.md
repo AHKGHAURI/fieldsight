@@ -52,4 +52,6 @@ The hackathon rules require every external API, dataset and library to be disclo
 | Groq API (`openai/gpt-oss-120b`) | Backup for the wording step | Groq terms; free tier |
 | Recharts | Crop-health and soil-water charts | MIT |
 | Noto Nastaliq Urdu (Google Fonts) | Readable Urdu script | SIL Open Font License |
-| *To be added:* TTS provider (browser voice used for now) | | |
+| Google Gemini text-to-speech (`gemini-3.8-flash-tts`, voice "Kore") | Reading the advice aloud in Urdu / English | Google API terms; free tier |
+| Groq Whisper (`whisper-large-v3`) | Development check only: transcribing generated audio to confirm it is intelligible (not used by the app) | Groq terms |
+| Browser Web Speech API | Fallback voice if server audio fails | Built into browsers |

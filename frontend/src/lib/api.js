@@ -45,3 +45,14 @@ export const getAdvice = (facts) =>
   })
 
 export const imageUrl = (path) => `${BASE}${path}`
+
+/** Server text-to-speech (Gemini). Returns an audio Blob (WAV). */
+export async function getSpeech(text, lang) {
+  const r = await fetch(`${BASE}/api/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, lang }),
+  })
+  if (!r.ok) throw new Error(`tts ${r.status}`)
+  return r.blob()
+}

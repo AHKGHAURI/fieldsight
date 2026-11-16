@@ -32,6 +32,11 @@ class AnalyzeRequest(BaseModel):
     use_llm: bool = Field(True, description="False: template advice only (fast); fetch LLM wording via /api/advice")
 
 
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=config.TTS_MAX_CHARS)
+    lang: Literal["ur", "en"] = "ur"
+
+
 class Reason(BaseModel, extra="allow"):
     code: str
 

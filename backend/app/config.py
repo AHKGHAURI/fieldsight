@@ -22,6 +22,12 @@ TTS_PROVIDER = os.getenv("TTS_PROVIDER", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "25"))
+# Text-to-speech (Gemini). Chosen 2026-11-16: Whisper transcript of the full model matched the Urdu text;
+# the lite model misheard a word, so it is only the fallback.
+TTS_MODELS = [m.strip() for m in os.getenv("TTS_MODELS", "gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts").split(",")]
+TTS_VOICE = os.getenv("TTS_VOICE", "Kore")
+TTS_MAX_CHARS = int(os.getenv("TTS_MAX_CHARS", "1200"))
+TTS_TIMEOUT_S = float(os.getenv("TTS_TIMEOUT_S", "60"))
 # Set to "false" to always use the hand-written templates (e.g. if the Urdu reviewer prefers them)
 ADVICE_USE_LLM = os.getenv("ADVICE_USE_LLM", "true").strip().lower() in ("1", "true", "yes")
 

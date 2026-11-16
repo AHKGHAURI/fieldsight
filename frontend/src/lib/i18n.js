@@ -32,6 +32,7 @@ const T = {
   },
   play: { ur: 'سنیں', roman_ur: 'Sunein', en: 'Listen' },
   stop: { ur: 'روکیں', roman_ur: 'Rokein', en: 'Stop' },
+  preparingVoice: { ur: 'آواز تیار ہو رہی ہے…', roman_ur: 'Awaz tayyar ho rahi hai…', en: 'Preparing voice…' },
   irrigated: { ur: 'میں نے پانی لگایا', roman_ur: 'Main ne pani lagaya', en: 'I irrigated' },
   irrigatedSaved: { ur: 'محفوظ ہو گیا، مشورہ تازہ کیا جا رہا ہے', roman_ur: 'Mehfooz ho gaya, mashwara taaza kiya ja raha hai', en: 'Saved, updating advice' },
   irrigateBy: { ur: 'پانی کب تک', roman_ur: 'Pani kab tak', en: 'Irrigate by' },

@@ -158,6 +158,24 @@ Resume point: read the latest entry, then "Next steps".
 - Findings: this browser has **no Urdu voice** (en-GB / en-US only), which the app reports, so a server TTS is needed.
   JS bundle is 312 KB gzipped (Recharts); code-split later.
 
+## 2026-11-16 — Urdu voice (PDF Test D), same branch `feature/frontend-map`
+- Tried Gemini TTS models on the user's key: `gemini-3.8-flash-tts` (WAV), `-lite-tts` (WAV) and
+  `2.5-flash-preview-tts` (raw PCM). **Objective check:** transcribed the audio back with Groq Whisper.
+  The full model matched the Urdu text word for word; lite misheard توجہ as تبجہ. Chosen: full, with lite as fallback.
+- `tts.py` + `POST /api/tts`: WAV out (raw PCM gets a WAV header), disk cache per text, 1200-char limit,
+  503 without a key so the app falls back to the browser voice. Health check reports the TTS models.
+- Live: a real 46-word Gemini Urdu advice became 25.5 s of audio in 12 s (0.4 s cached). The Whisper transcript
+  matched completely, with numbers spoken as Urdu words (269, 35.5, 20 Nov).
+- Found while testing: Gemini wrote "20 November" in **Latin letters inside the Urdu advice**. The check now
+  rejects Latin letters in Urdu text (also catches "NDVI"); the next Gemini text said "20 نومبر".
+- Frontend: Listen plays server audio ("Preparing voice…" first, about 10 s); Roman Urdu reuses the Urdu audio
+  (replay 0.1 s, no new request); browser voice only as fallback. Browser-tested with a real click.
+- Note: `localhost` from Python/curl on this PC adds ~2 s (IPv6 tried first); 127.0.0.1 is 0.4 s. The app's
+  Vite proxy already uses 127.0.0.1.
+- Limits: the WAV is ~1.1 MB per advice (about 48 KB/s), which is heavy on slow mobile data; compressing it
+  needs an extra encoder. **A person still has to listen on a real phone** for naturalness (Test D).
+- Tests: 113 pass (11 new for TTS and the Urdu Latin-letter check).
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

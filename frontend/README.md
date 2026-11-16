@@ -29,7 +29,7 @@ Top bar: language (اردو / Roman Urdu / English, with right-to-left layout fo
 ## Behaviour notes
 - **Fast first answer:** `/api/analyze` is called with `use_llm=false`, so template advice shows at once. The AI wording comes from `/api/advice` and replaces it ("Improving wording…").
 - **My fields and I irrigated** are saved in this browser (localStorage), including each field's irrigation dates. They're sent with every analysis, so the water balance resets. Nothing is stored on the server.
-- **Voice** uses the browser's speech engine. Many devices have **no Urdu voice**; the app then says so. A server text-to-speech provider is still to be added.
+- **Voice:** "Listen" plays Gemini text-to-speech audio from `/api/tts`. Roman Urdu plays the Urdu audio, since it's the same spoken language. Audio is cached on the server and in the page, so replays are instant. If the server voice fails, the browser's own voice is used; if that has no Urdu either, the app says so.
 - **Speed:** a field's first analysis takes 1–2 minutes from Pakistan, because satellite files are read from AWS in the US. Repeats are instant.
 
 ## Structure

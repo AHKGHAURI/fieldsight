@@ -20,7 +20,9 @@ from .zones import analyze_zones
 from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize_polygon
 from .health import run_checks
 from .satellite import SatelliteError, ndvi_series
-from .schemas import AdviceRequest, AnalyzeRequest
+from .schemas import AdviceRequest, AnalyzeRequest, TTSRequest
+from .tts import TTSError, synthesize
+from .tts import available as tts_available
 from .water import weather_and_balance
 from .waterbalance import WaterBalanceError
 from .weather import WeatherError
@@ -68,6 +70,21 @@ def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
     return Response(content=png, media_type="image/png",
                     headers={"X-Bounds": ",".join(map(str, bounds)), "Cache-Control": "public, max-age=86400",
                              "Access-Control-Expose-Headers": "X-Bounds"})
+
+
+@app.post("/api/tts")
+def tts(req: TTSRequest):
+    """Speak advice text (Urdu or English) as WAV audio. Cached: the same text is only synthesised once."""
+    if not tts_available():
+        raise HTTPException(status_code=503, detail="No text-to-speech provider configured")
+    try:
+        wav, model, cached = synthesize(req.text, req.lang)
+    except TTSError as exc:
+        raise HTTPException(status_code=503, detail=f"Voice not available right now: {exc}") from exc
+    return Response(content=wav, media_type="audio/wav",
+                    headers={"X-TTS-Model": model, "X-TTS-Cached": str(cached).lower(),
+                             "Cache-Control": "private, max-age=86400",
+                             "Access-Control-Expose-Headers": "X-TTS-Model, X-TTS-Cached"})
 
 
 @app.post("/api/advice")

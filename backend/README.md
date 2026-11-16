@@ -68,6 +68,12 @@ Rules (`app/rules.py`, thresholds at the top of the file):
 
 Confidence also drops to medium when the image is over 5 days old, the field has fewer than 50 clear pixels, or no sowing date is given. It drops to low when the irrigation history is unknown or weather is missing.
 
+### `POST /api/tts`
+Request: `{"text": "...", "lang": "ur" | "en"}`. Returns the spoken text as WAV audio from Gemini text-to-speech (`gemini-3.8-flash-tts`, with the lite model as fallback; voice `Kore`).
+- Audio is cached on disk per text, so the same advice is only synthesised once. A first request takes about 10–12 s for 25 s of speech; a repeat takes about 0.4 s.
+- Returns 503 if no Gemini key is set, so the app can fall back to the browser voice.
+- Checked by transcribing the audio back with Whisper (Groq). The Urdu transcript matched the advice word for word, with numbers spoken as Urdu words (269 → دو سو انہتر, 20 November → بیس نومبر).
+
 ### `GET /api/ndvi-image?field_id=…&date=YYYY-MM-DD&mode=ndvi|zones`
 Returns a transparent PNG of the field on that date. It's reprojected to latitude/longitude so it lines up on the map, and the bounds are also sent in the `X-Bounds` header. It only works for fields and dates that have already been analysed (it reads from the scene cache), so it can also drive the season replay slider.
 
@@ -117,5 +123,6 @@ app/overlay.py     reproject UTM -> lat/lon, NDVI colour scale / zone colours ->
 app/rules.py       Engine 4: rules R1-R6 + confidence -> facts (pure functions)
 app/advisor.py     Engine 5 (text): Urdu / Roman Urdu / English templates from facts + number guard
 app/llm.py         Gemini -> Groq rewording with checks and template fallback
+app/tts.py         Engine 5 (voice): Gemini text-to-speech -> WAV, cached, model fallback
 tests/          pytest tests
 ```

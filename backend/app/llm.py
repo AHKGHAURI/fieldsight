@@ -74,6 +74,8 @@ def check_text(text: str, lang: str, allowed: set[str]) -> str | None:
     urdu_chars = len(_URDU.findall(text))
     if lang == "ur" and urdu_chars < len(text) * 0.4:
         return "not Urdu script"
+    if lang == "ur" and re.search(r"[A-Za-z]", text):  # e.g. "20 November" or "NDVI" inside Urdu text
+        return "Latin letters in Urdu text"
     if lang != "ur" and urdu_chars:
         return "contains Urdu script"
     return None
