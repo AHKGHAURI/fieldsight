@@ -72,7 +72,7 @@ Confidence also drops to medium when the image is over 5 days old, the field has
 Request: `{"text": "...", "lang": "ur" | "en"}`. Returns the spoken text as WAV audio from Gemini text-to-speech (`gemini-3.8-flash-tts`, with the lite model as fallback; voice `Kore`).
 - Audio is cached on disk per text, so the same advice is only synthesised once. A first request takes about 10–12 s for 25 s of speech; a repeat takes about 0.4 s.
 - Returns 503 if no Gemini key is set, so the app can fall back to the browser voice.
-- Checked by transcribing the audio back with Whisper (Groq). The Urdu transcript matched the advice word for word, with numbers spoken as Urdu words (269 → دو سو انہتر, 20 November → بیس نومبر).
+- Only the advice text is sent to the voice model, with no instruction: an English style instruction was being read aloud. Checked by transcribing the audio back with Whisper in auto-detect mode (forcing Urdu hid that English).
 
 ### `GET /api/ndvi-image?field_id=…&date=YYYY-MM-DD&mode=ndvi|zones`
 Returns a transparent PNG of the field on that date. It's reprojected to latitude/longitude so it lines up on the map, and the bounds are also sent in the `X-Bounds` header. It only works for fields and dates that have already been analysed (it reads from the scene cache), so it can also drive the season replay slider.

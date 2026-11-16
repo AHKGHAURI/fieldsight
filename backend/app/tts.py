@@ -18,10 +18,9 @@ from .cache import _atomic_write
 
 log = logging.getLogger(__name__)
 
-PROMPTS = {
-    "ur": "Read this Urdu farming advice slowly and clearly, in a warm, friendly voice: ",
-    "en": "Read this farming advice slowly and clearly, in a warm, friendly voice: ",
-}
+# Only the advice text is sent: no instruction or style prompt. An English instruction in front of
+# the text ("Read this Urdu farming advice slowly...") was sometimes spoken aloud by the voice model.
+CACHE_VERSION = "v2"  # v1 audio could contain that spoken English instruction
 
 
 class TTSError(RuntimeError):
@@ -48,14 +47,18 @@ def to_wav(data: bytes, mime: str) -> bytes:
     raise TTSError(f"Unexpected audio format: {mime}")
 
 
-def _gemini(model: str, text: str, lang: str) -> bytes:
-    body = {
-        "contents": [{"parts": [{"text": PROMPTS[lang] + text}]}],
+def request_body(text: str) -> dict:
+    return {
+        "contents": [{"parts": [{"text": text}]}],  # the advice only, nothing else is spoken
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": config.TTS_VOICE}}},
         },
     }
+
+
+def _gemini(model: str, text: str, lang: str) -> bytes:
+    body = request_body(text)
     r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                    json=body, headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=config.TTS_TIMEOUT_S)
     r.raise_for_status()
@@ -68,7 +71,7 @@ def available() -> bool:
 
 
 def _cache_path(model_list: list[str], text: str, lang: str) -> Path:
-    key = hashlib.sha1(f"{'|'.join(model_list)}|{config.TTS_VOICE}|{lang}|{text}".encode()).hexdigest()
+    key = hashlib.sha1(f"{CACHE_VERSION}|{'|'.join(model_list)}|{config.TTS_VOICE}|{lang}|{text}".encode()).hexdigest()
     return Path(config.CACHE_DIR) / "tts" / f"{key}.wav"
 
 

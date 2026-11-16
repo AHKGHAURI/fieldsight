@@ -18,6 +18,14 @@ log = logging.getLogger(__name__)
 MIN_WORDS, MAX_WORDS = 15, 110
 _URDU = re.compile(r"[؀-ۿ]")
 
+# English words seen (or likely) in LLM Urdu: the app's Urdu must be plain Urdu. ملی میٹر and سیٹلائٹ are
+# standard in Urdu and used by the templates, so they are allowed.
+ENGLISH_IN_URDU = ["پیچز", "پیچ", "چیک", "ہیلتھ", "کراپ", "فیلڈ", "ایریا", "پرسنٹ", "کنفیڈنس", "واٹر", "ڈیٹا",
+                   "اریگیشن", "ایریگیشن", "اسٹیٹس", "سٹیٹس", "ایڈوائس", "زون"]
+ENGLISH_IN_ROMAN = ["check", "crop", "health", "patch", "patches", "field", "area", "confidence", "percent",
+                    "water", "irrigation", "irrigate", "status", "advice", "zone", "weak", "data"]
+_ROMAN_ENGLISH = re.compile(r"\b(" + "|".join(ENGLISH_IN_ROMAN) + r")\b", re.I)
+
 PROMPT = """You write short irrigation and crop-health advice for small farmers in Pakistan.
 Rewrite the advice below in simple, friendly, spoken language that a farmer understands when it is read aloud.
 
@@ -30,6 +38,9 @@ Strict rules:
 - Start with what to do. Mention the confidence level at the end.
 - 40 to 70 words per language.
 - "ur": Urdu script. "roman_ur": Roman Urdu (Urdu in Latin letters). "en": simple English.
+- In "ur" and "roman_ur" use only plain Urdu words that a village farmer uses. Never use English words, not even
+  written in Urdu script (for example do not write پیچز, چیک, ہیلتھ, کراپ, فیلڈ; write حصے, دیکھیں, صحت, فصل, کھیت).
+  Write month names in Urdu script (نومبر).
 
 Return only JSON: {{"ur": "...", "roman_ur": "...", "en": "..."}}
 
@@ -76,6 +87,14 @@ def check_text(text: str, lang: str, allowed: set[str]) -> str | None:
         return "not Urdu script"
     if lang == "ur" and re.search(r"[A-Za-z]", text):  # e.g. "20 November" or "NDVI" inside Urdu text
         return "Latin letters in Urdu text"
+    if lang == "ur":
+        found = [w for w in ENGLISH_IN_URDU if re.search(rf"(?<![؀-ۿ]){w}(?![؀-ۿ])", text)]
+        if found:
+            return f"English words in Urdu: {found}"
+    if lang == "roman_ur":
+        m = _ROMAN_ENGLISH.search(text)
+        if m:
+            return f"English word in Roman Urdu: {m.group(0)}"
     if lang != "ur" and urdu_chars:
         return "contains Urdu script"
     return None

@@ -33,6 +33,14 @@ def test_unknown_format_rejected():
         tts.to_wav(b"ID3...", "audio/mpeg")
 
 
+def test_only_the_advice_text_is_sent_to_the_voice():
+    # Regression: an English instruction before the text was read aloud in the Urdu audio
+    text = "اگلا پانی 4 دن بعد لگائیں۔"
+    body = tts.request_body(text)
+    assert body["contents"] == [{"parts": [{"text": text}]}]
+    assert "systemInstruction" not in body
+
+
 def test_cached_after_first_call():
     calls = []
     def call(model, text, lang):

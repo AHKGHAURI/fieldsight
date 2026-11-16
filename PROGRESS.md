@@ -176,6 +176,23 @@ Resume point: read the latest entry, then "Next steps".
   needs an extra encoder. **A person still has to listen on a real phone** for naturalness (Test D).
 - Tests: 113 pass (11 new for TTS and the Urdu Latin-letter check).
 
+## 2026-11-16 — Fix: English spoken in the Urdu voice (reported by user)
+- **Bug:** the Urdu audio began with "Read this Urdu farming advice slowly…". The English style instruction sent
+  before the text was being spoken. **My earlier check missed it:** Whisper was forced to `language=ur`, so it
+  dropped the English part from the transcript. Re-checked the old audio with auto-detect: the English was there.
+- Fix: TTS now receives **only the advice text** (no instruction); cache version bumped to v2 and old audio deleted.
+  Regression test checks the request body contains nothing but the text.
+- Verified: 3 real advices spoken and transcribed with Whisper **auto-detect** (it writes spoken Urdu in
+  Devanagari); no English heard in any of them.
+- Same report, wording: Gemini Urdu still used English words in Urdu script (کمزور پیچز = "patches"), plus
+  "20 November" in Latin letters (that one came from a result cached before the Latin-letter check; daily cache cleared).
+  Prompt now asks for plain village Urdu with examples; the check rejects common English loanwords in Urdu
+  script (پیچز، چیک، ہیلتھ، کراپ، فیلڈ…) and English words in Roman Urdu (check, crop, health, patches…).
+  All template strings scanned: pure. Live: Gemini Urdu/Roman Urdu passed as pure ("کمزور حصے", "فصل کی صحت").
+- Tests: 118 pass. The final click-to-listen test in the browser could not be redone because the pane was hidden
+  (frontend unchanged by this fix).
+- **Lesson:** when checking audio with speech-to-text, never force the expected language.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
