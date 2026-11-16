@@ -193,6 +193,13 @@ Resume point: read the latest entry, then "Next steps".
   (frontend unchanged by this fix).
 - **Lesson:** when checking audio with speech-to-text, never force the expected language.
 
+## 2026-11-16 — Pushed M3-M6 + voice
+- Checked first: `.env` never committed on any branch; no key-like strings in tracked files.
+- Pushed `feature/water-balance`, `feature/zones-overlay`, `feature/advisor-voice`, `feature/frontend-map`.
+- Stacked PRs: #1 (M1 -> develop), #2 (M2), #3 (M3), #4 (M4), #5 (M5), #6 (M6 + voice), each based on the
+  previous branch. **Merge in order #1 -> #6**; after each merge, change the next PR's base to `develop`.
+  Nothing is merged into `develop` yet: teammates should start from `feature/frontend-map`.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
