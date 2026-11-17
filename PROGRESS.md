@@ -81,6 +81,23 @@ Resume point: read the latest entry, then "Next steps".
   Mitigations still planned: precompute demo fields (M7), progress message in UI.
 - Tests: 20 unit tests pass (cleaning, haze, trend, cache, geometry, offset guard, swapped coords).
 
+## 2026-11-16 — M2 pushed; M3 weather + water balance (branch `feature/water-balance`, local only)
+- M2 pushed; PR #2 (satellite engine) is stacked on PR #1. Merge #1, retarget #2 to develop, merge #2.
+- M3: `weather.py` (Open-Meteo, up to 92 past days + 7-day forecast, 1 h cache, gap filling),
+  `waterbalance.py` (PDF 5.3 bucket model), `water.py` glue, `data/crops.json` (PDF values, editable).
+  `/api/analyze` now runs satellite and weather in parallel; one failing engine no longer fails the request.
+- Fixed: daily cache key now includes every request input (crop, sowing, soil, irrigations).
+  Before, changing the crop on the same day would have returned stale results.
+- Tests: 40 pass (20 new: hot dry week -> irrigate in 2 days; 20 mm rain resets / reduces depletion by 16 mm;
+  light shower ignored; I-irrigated reset; partial depth; TAW cap; Kc stage boundaries; weather gap fill).
+- Live (test field, Nov 16): wheat sown Nov 1 -> 16 mm depleted of 60 mm RAW, no irrigation this week;
+  sugarcane irrigated 10 days ago on sandy soil -> irrigate by Nov 20, ~40 mm; future sowing -> 422.
+- **Findings for agronomy review (PDF Phase 7 sense check):**
+  1. Wheat's traditional first irrigation at ~20-25 DAS (crown root) is stage-driven, not water-driven;
+     the water-only model will not predict it. Team decision: add stage reminders or explain the difference.
+  2. If sowing is > 92 days ago and no irrigation is reported, the bucket start is assumed full 92 days back,
+     which usually ends in "irrigate now". A note is returned; M5 rules should mark this as low confidence.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

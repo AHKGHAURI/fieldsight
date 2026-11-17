@@ -32,4 +32,7 @@ S2_MIN_CLEAR_FRACTION = float(os.getenv("S2_MIN_CLEAR_FRACTION", "0.3"))  # shar
 S2_READ_THREADS = int(os.getenv("S2_READ_THREADS", "12"))  # 16 caused occasional read failures
 S2_SEARCH_CACHE_TTL_S = float(os.getenv("S2_SEARCH_CACHE_TTL_S", str(6 * 3600)))
 S2_DEFAULT_DAYS_BACK = int(os.getenv("S2_DEFAULT_DAYS_BACK", "120"))
+WEATHER_CACHE_TTL_S = float(os.getenv("WEATHER_CACHE_TTL_S", "3600"))
+WEATHER_PAST_DAYS_MAX = 92   # Open-Meteo forecast API limit for past_days
+WEATHER_FORECAST_DAYS = 7
 MAX_FIELD_HECTARES = float(os.getenv("MAX_FIELD_HECTARES", "400"))  # ~1000 acres; protects the server
