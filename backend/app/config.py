@@ -1,0 +1,27 @@
+"""Central settings, read from environment variables (and backend/.env or project-root .env if present)."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BACKEND_DIR / ".env")
+load_dotenv(BACKEND_DIR.parent / ".env")
+
+# Data sources (no account needed)
+STAC_URL = os.getenv("STAC_URL", "https://earth-search.aws.element84.com/v1")
+# Collection 1: consistent reprocessing with correct offset metadata (see PROGRESS.md, Test B)
+S2_COLLECTION = os.getenv("S2_COLLECTION", "sentinel-2-c1-l2a")
+OPEN_METEO_URL = os.getenv("OPEN_METEO_URL", "https://api.open-meteo.com/v1/forecast")
+
+# Optional keys: the app degrades gracefully without them
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+TTS_PROVIDER = os.getenv("TTS_PROVIDER", "")
+
+# Frontend origins allowed to call the API (comma-separated)
+CORS_ORIGINS = [o.strip() for o in os.getenv(
+    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
+
+CACHE_DIR = Path(os.getenv("CACHE_DIR", BACKEND_DIR / "cache"))
+HTTP_TIMEOUT_S = float(os.getenv("HTTP_TIMEOUT_S", "10"))

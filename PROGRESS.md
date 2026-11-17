@@ -48,8 +48,25 @@ Resume point: read the latest entry, then "Next steps".
   **Push waits until Nov 16** so the history starts inside the build window. Teammate usernames to be asked
   after setup. Free private repos can't enforce branch protection, so "no direct pushes to main" is a team rule.
 
+## 2026-11-16 — Repo published + M1 skeleton
+- First commit re-created on Nov 16 00:11 PKT; private repo https://github.com/AHKGHAURI/fasal-nigehbaan
+  created; `main`, `develop`, 4 `feature/*` branches pushed. Default branch stays `main` (what judges see);
+  pull requests should target `develop`.
+- M1 built on `feature/m1-skeleton` (PR into `develop`):
+  - backend: FastAPI app, `/api/health` (satellite + weather live checks; LLM/TTS report "fallback" without keys),
+    CORS for the Vite dev server, pinned `requirements.txt`, 3 offline pytest tests (pass).
+    Live check: satellite ok (~1.1 s), weather ok (~1.5 s), `/docs` HTTP 200.
+  - frontend: Vite + React 19, react-leaflet 5, Leaflet-Geoman 2.20.6, Esri World Imagery basemap.
+    Draw one field polygon -> GeoJSON in [lon, lat] order, area in acres, approx. 10 m pixel count,
+    warning below 2 acres, "use my location", server status pill, phone layout. Lint and build pass.
+    Browser test: drew a polygon; logged coords [73.08, 31.42] (correct order); 105.0 acres matched manual calc.
+- Dev servers: backend `uvicorn app.main:app --port 8000` (from backend/), frontend `npm run dev` (port 5173).
+
 ## Next steps
-0. **On/after Nov 16 (PKT):** re-create the first commit so it's genuinely dated Nov 16
+0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
+   Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
+   https://github.com/AHKGHAURI/fasal-nigehbaan/invitations). Roles per CONTRIBUTING.md still to be assigned.
+0b. **Old plan, kept for reference:** re-create the first commit so it's genuinely dated Nov 16
    (`git commit --amend --reset-author --no-edit`, then re-point develop/feature branches), then
    `gh repo create fasal-nigehbaan --private --source . --push`, push all branches, set `develop` as the
    default branch for PRs, ask the user for teammate usernames, invite them as collaborators.
