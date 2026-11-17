@@ -18,6 +18,12 @@ OPEN_METEO_URL = os.getenv("OPEN_METEO_URL", "https://api.open-meteo.com/v1/fore
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 TTS_PROVIDER = os.getenv("TTS_PROVIDER", "")
+# Model names checked against each provider's model list on 2026-11-16; override in .env if they change
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "25"))
+# Set to "false" to always use the hand-written templates (e.g. if the Urdu reviewer prefers them)
+ADVICE_USE_LLM = os.getenv("ADVICE_USE_LLM", "true").strip().lower() in ("1", "true", "yes")
 
 # Frontend origins allowed to call the API (comma-separated)
 CORS_ORIGINS = [o.strip() for o in os.getenv(

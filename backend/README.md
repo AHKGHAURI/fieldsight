@@ -44,6 +44,30 @@ The response also has:
   - `weak_zone`: pixels more than 0.1 below the field median, with `share_pct`, `gap_vs_rest` and `location` (e.g. `north-west`, `centre`, `scattered`)
   - `overlay`: image URLs and `bounds` [W, S, E, N] for Leaflet's ImageOverlay
 
+- `status` (green / yellow / red), `confidence` (high / medium / low), `facts` and `advice`:
+  - `facts`: the build guide's facts JSON (section 5.5). Every number the advice may use lives here. `reasons` are codes plus their numbers, e.g. `{"code": "irrigate_soon", "days": 2, "date": "2026-11-22", "depth_mm": 50}`.
+  - `advice.ur`, `advice.roman_ur`, `advice.en`: each has `headline`, `confidence`, the full `text` and its `source` (`gemini`, `groq` or `template`). `advice.template` keeps the template wording, and `advice.rejected` lists any LLM text that failed the checks.
+
+**LLM wording (`app/llm.py`).** Gemini, then Groq, rephrase the facts. The model only sees crop, days after sowing, the alert in words (never colours), the confidence and the reason list. Each language is checked:
+- no number that isn't in the facts (Urdu digits are converted first)
+- 15–110 words
+- the right script
+
+Any language that fails falls back to the next provider, then to the template. Set `ADVICE_USE_LLM=false` in `.env` to always use the templates. A fresh analysis takes about 10 s extra with the LLM; same-day repeats are cached.
+
+Rules (`app/rules.py`, thresholds at the top of the file):
+
+| Rule | Fires when | Effect |
+|---|---|---|
+| R1 | Depletion reaches RAW within 3 days, or already has | Yellow / red, irrigate soon / now |
+| R2 | NDVI fell more than 0.08 between the last two clear scenes at least 5 days apart, and the crop is not late-season | Reason; raises status one level if R1 also fired |
+| R3 | The weak area is over 25% of the field and at least 0.1 below the rest | Reason with location; advise a field walk |
+| R4 | 10 mm or more of rain expected today or tomorrow while irrigation is due | "Wait for rain", yellow |
+| R5 | The last clear image is over 10 days old | Confidence low |
+| R6 | Nothing fired | Green, healthy |
+
+Confidence also drops to medium when the image is over 5 days old, the field has fewer than 50 clear pixels, or no sowing date is given. It drops to low when the irrigation history is unknown or weather is missing.
+
 ### `GET /api/ndvi-image?field_id=…&date=YYYY-MM-DD&mode=ndvi|zones`
 Returns a transparent PNG of the field on that date. It's reprojected to latitude/longitude so it lines up on the map, and the bounds are also sent in the `X-Bounds` header. It only works for fields and dates that have already been analysed (it reads from the scene cache), so it can also drive the season replay slider.
 
@@ -90,5 +114,8 @@ app/water.py       glue: weather window + balance start date + caveat notes
 app/data/crops.json editable crop / soil assumptions
 app/zones.py       Engine 2: percentile zone map, weak area, compass location (pure numpy)
 app/overlay.py     reproject UTM -> lat/lon, NDVI colour scale / zone colours -> PNG
+app/rules.py       Engine 4: rules R1-R6 + confidence -> facts (pure functions)
+app/advisor.py     Engine 5 (text): Urdu / Roman Urdu / English templates from facts + number guard
+app/llm.py         Gemini -> Groq rewording with checks and template fallback
 tests/          pytest tests
 ```

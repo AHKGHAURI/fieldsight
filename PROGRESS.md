@@ -111,6 +111,36 @@ Resume point: read the latest entry, then "Next steps".
 - Gotcha: switching git branches while `npm run dev` runs made Vite restart without its config (lost the
   `/api` proxy). Restart the dev server after switching branches.
 
+## 2026-11-16 — M5 rules + advice (branch `feature/advisor-voice`, from M4; local only)
+- `rules.py`: R1-R6 + confidence -> facts JSON (PDF 5.5). Reasons are codes + numbers, so wording can't
+  change numbers. R4 turns "irrigate soon" into "wait for rain" (yellow). Unknown irrigation history -> low confidence.
+- `advisor.py`: template advice in Urdu, Roman Urdu and English (no API key needed); it is the fallback for any LLM.
+- `/api/analyze` now returns `status`, `confidence`, `facts`, `advice` {ur, roman_ur, en}.
+- Tests: 88 pass. 16 rule scenarios (PDF asks for 10+), plus a check that the advice in all 3 languages uses
+  only numbers from the facts. A test caught a bug: facts carried a weak zone even when R3 did not fire,
+  so an LLM could have mentioned it. Fixed.
+- Live (test field): young wheat -> yellow (uneven), no water this week, high confidence; sugarcane with
+  unknown history -> red, irrigate today ~80 mm, **low** confidence + "press I irrigated"; same field irrigated
+  10 days ago -> next water around 20 Nov, high confidence. 29-50 words per advice.
+- **Not done yet:** Urdu text must be reviewed by a native speaker (PDF Test E).
+
+## 2026-11-16 — LLM wording (Test E), same branch
+- User added Gemini + Groq keys to `PROJECT/.env` (git-ignored). Both verified by listing models.
+  Models chosen from those lists: `gemini-3.5-flash`, Groq `openai/gpt-oss-120b` (overridable in .env).
+- `llm.py`: Gemini -> Groq -> template. Each language is checked: numbers only from facts (Urdu digits
+  converted), 15-110 words, right script. `ADVICE_USE_LLM=false` switches to templates only.
+- First live run: guard rejected all Gemini texts (they added image date 15 Nov, raw NDVI 0.5914, today's date);
+  Groq passed but **both models read status "yellow" as the crop being yellow**. Fix: the model now sees only
+  crop, days after sowing, alert in words, confidence and the reason list. Gemini thinking set to "low"
+  (5.0 s -> 2.5 s on a short prompt).
+- Second live run: Gemini text passed in all 3 scenarios and languages, no colours, numbers correct.
+  Fresh analysis ~10-12 s with LLM (0.3 s cached).
+- **For the Urdu reviewer:** Gemini mixes English words ("crop health check karein", "پیچز"), has a typo
+  (معائن -> معائنہ) and some stiff phrases. Compare `advice.template` with the Gemini text and choose; set
+  `ADVICE_USE_LLM=false` if the templates are better.
+- Tests: 97 pass (9 new, fake providers, offline).
+- Idea for M6: show template advice instantly and fetch LLM wording in the background (hides the ~10 s).
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
