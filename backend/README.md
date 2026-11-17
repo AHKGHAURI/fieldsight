@@ -39,6 +39,14 @@ The response also has:
 - `notes`: honest caveats, e.g. when the start of the balance had to be assumed
 - `errors`: if one engine fails, the other's result is still returned
 
+- `zones`: from the latest clear image:
+  - `zone_shares_pct`: weaker / normal / stronger, split at the 20th and 80th percentiles; used to colour the map
+  - `weak_zone`: pixels more than 0.1 below the field median, with `share_pct`, `gap_vs_rest` and `location` (e.g. `north-west`, `centre`, `scattered`)
+  - `overlay`: image URLs and `bounds` [W, S, E, N] for Leaflet's ImageOverlay
+
+### `GET /api/ndvi-image?field_id=…&date=YYYY-MM-DD&mode=ndvi|zones`
+Returns a transparent PNG of the field on that date. It's reprojected to latitude/longitude so it lines up on the map, and the bounds are also sent in the `X-Bounds` header. It only works for fields and dates that have already been analysed (it reads from the scene cache), so it can also drive the season replay slider.
+
 Crop coefficients, root depths, soil water capacity and p live in `app/data/crops.json`. They are approximate FAO-56 values, editable, and still to be reviewed by an agronomist.
 Returns `field` (area), and `ndvi` with:
 - `series`: one entry per satellite date, with `status` `ok` / `haze` / `cloudy` and a `smoothed` value (3-point median of ok scenes)
@@ -80,5 +88,7 @@ app/weather.py     Open-Meteo daily ET0, rain, temperature (cached 1 h)
 app/waterbalance.py Engine 3: Kc x ET0 soil bucket, irrigate-by date (pure functions)
 app/water.py       glue: weather window + balance start date + caveat notes
 app/data/crops.json editable crop / soil assumptions
+app/zones.py       Engine 2: percentile zone map, weak area, compass location (pure numpy)
+app/overlay.py     reproject UTM -> lat/lon, NDVI colour scale / zone colours -> PNG
 tests/          pytest tests
 ```

@@ -44,6 +44,17 @@ class SceneCache:
         except (OSError, ValueError, KeyError):
             return None  # corrupt entry: treat as a miss, it will be rewritten
 
+    def find_by_date(self, field_id: str, day: str) -> tuple[dict, np.ndarray | None] | None:
+        """Cached scene for a field on a date (YYYY-MM-DD) that has NDVI pixels, if any."""
+        folder = self.root / field_id
+        if not folder.is_dir():
+            return None
+        for path in sorted(folder.glob("*.npz")):
+            hit = self.get(field_id, path.stem)
+            if hit and hit[0].get("date") == day and hit[1] is not None:
+                return hit
+        return None
+
     def put(self, field_id: str, scene_id: str, meta: dict, ndvi: np.ndarray | None) -> None:
         arr = ndvi.astype("float32") if ndvi is not None else np.empty(0, dtype="float32")
         _atomic_write(self._path(field_id, scene_id),

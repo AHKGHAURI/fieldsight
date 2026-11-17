@@ -98,6 +98,19 @@ Resume point: read the latest entry, then "Next steps".
   2. If sowing is > 92 days ago and no irrigation is reported, the bucket start is assumed full 92 days back,
      which usually ends in "irrigate now". A note is returned; M5 rules should mark this as low confidence.
 
+## 2026-11-16 — M4 zones + map overlay (branch `feature/zones-overlay`, from M3; local only)
+- `zones.py`: percentile zone map (PDF 5.2). The **reported weak area** uses pixels > 0.1 below the median,
+  because a percentile split is always ~20 %, so PDF rule R3 (> 25 %) could never fire.
+- `overlay.py`: reprojects the UTM window to EPSG:4326 (UTM grid is rotated ~1 degree at 73 E), absolute NDVI
+  colour scale (0-0.8) so dates compare, zone colours; transparent outside the field / clouds.
+- `GET /api/ndvi-image` (from scene cache; also usable by the replay slider); `zones` block in `/api/analyze`.
+- Tests: 53 pass (13 new: weak corner location and share, scattered/centre/south/east, small gap ignored,
+  > 25 % share possible, percentile split, reprojection bounds, PNG transparency).
+- Live: test field -> weak area 35.5 %, NDVI 0.33 vs 0.74, "scattered". Overlay checked on the satellite map:
+  lines up exactly with the drawn polygon; weak patches sit on plots that look bare in the basemap.
+- Gotcha: switching git branches while `npm run dev` runs made Vite restart without its config (lost the
+  `/api` proxy). Restart the dev server after switching branches.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
