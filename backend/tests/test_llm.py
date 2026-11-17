@@ -52,6 +52,38 @@ def test_wrong_script_and_length_rejected():
     assert "words" in check_text("Water soon.", "en", allowed)
 
 
+def test_latin_month_in_urdu_rejected():
+    # Seen live: Gemini wrote "20 November" in Latin letters inside the Urdu advice
+    bad = GOOD_UR.replace("۲۲ نومبر", "22 November")
+    assert check_text(bad, "ur", allowed_numbers(FACTS)) == "Latin letters in Urdu text"
+
+
+def test_english_words_in_urdu_script_rejected():
+    # Seen live: "کمزور پیچز" ("patches") inside the Urdu advice
+    bad = GOOD_UR.replace("کمزور ہے", "کمزور پیچز ہیں")
+    assert "English words in Urdu" in check_text(bad, "ur", allowed_numbers(FACTS))
+
+
+def test_english_words_in_roman_urdu_rejected():
+    bad = GOOD_RU.replace("wahan ja kar dekhein", "crop health check karein")
+    assert "English word in Roman Urdu" in check_text(bad, "roman_ur", allowed_numbers(FACTS))
+
+
+def test_normal_urdu_words_are_not_flagged():
+    # Words that merely contain the letters of a blocked word must pass (e.g. پیچھے contains پیچ)
+    ok = GOOD_UR.replace("وہاں جا کر دیکھیں", "پیچھے والے حصے میں جا کر دیکھیں")
+    assert check_text(ok, "ur", allowed_numbers(FACTS)) is None
+
+
+def test_templates_pass_the_pure_language_checks():
+    from app.advisor import build_all
+    from app.rules import evaluate  # noqa: F401  (facts shape as produced by the rules)
+    adv = build_all(FACTS)
+    allowed = allowed_numbers(FACTS)
+    for lang in ("ur", "roman_ur"):
+        assert check_text(adv[lang]["text"], lang, allowed) is None, adv[lang]["text"]
+
+
 def test_uses_first_provider_when_valid():
     calls = []
     out = build_advice_llm(FACTS, [("gemini", fake({"ur": GOOD_UR, "roman_ur": GOOD_RU, "en": GOOD_EN}, calls=calls))])

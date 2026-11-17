@@ -141,6 +141,65 @@ Resume point: read the latest entry, then "Next steps".
 - Tests: 97 pass (9 new, fake providers, offline).
 - Idea for M6: show template advice instantly and fetch LLM wording in the background (hides the ~10 s).
 
+## 2026-11-16 — M6 frontend dashboard (branch `feature/frontend-map`, from advisor branch; local only)
+- Backend: `use_llm` flag on `/api/analyze` and new `POST /api/advice` (rewords facts; 422 on unknown reason codes).
+  The app shows template advice at once and swaps in the LLM wording. 102 backend tests pass.
+- Frontend: home (draw / locate / form / My fields), dashboard (status card, irrigate-by, advice, Listen,
+  I irrigated, overlay switch + legend, crop-health and soil-water charts, weather strip), About page,
+  3 languages with RTL + Nastaliq font for Urdu, big-text mode, server dot. Recharts 3.10.1 added.
+- "I irrigated" and My fields are kept in localStorage (no server state); irrigations are sent with each analysis.
+  (The PDF lists a `/api/irrigated` endpoint; that needs server storage and accounts, so it was not built.)
+- Browser-tested: saved field -> card 5.9 s, LLM wording +4.6 s; overlay, layer switch, 3 charts, 7 weather days;
+  I irrigated: "20 Nov" -> "Not this week" in 0.5 s, saved and button disabled; Urdu RTL + Nastaliq; big text;
+  phone width 375 px with no horizontal scroll; drawing a new field -> form -> first analysis.
+- Fixed while testing: "1 days old" plural; untranslated form labels; UTC day shift in the water chart range;
+  first-time message said "up to a minute" but the real run took **139 s** (7 reads needed a retry, Gemini timed
+  out once and Groq answered). Message now says 1-2 minutes.
+- Findings: this browser has **no Urdu voice** (en-GB / en-US only), which the app reports, so a server TTS is needed.
+  JS bundle is 312 KB gzipped (Recharts); code-split later.
+
+## 2026-11-16 — Urdu voice (PDF Test D), same branch `feature/frontend-map`
+- Tried Gemini TTS models on the user's key: `gemini-3.8-flash-tts` (WAV), `-lite-tts` (WAV) and
+  `2.5-flash-preview-tts` (raw PCM). **Objective check:** transcribed the audio back with Groq Whisper.
+  The full model matched the Urdu text word for word; lite misheard توجہ as تبجہ. Chosen: full, with lite as fallback.
+- `tts.py` + `POST /api/tts`: WAV out (raw PCM gets a WAV header), disk cache per text, 1200-char limit,
+  503 without a key so the app falls back to the browser voice. Health check reports the TTS models.
+- Live: a real 46-word Gemini Urdu advice became 25.5 s of audio in 12 s (0.4 s cached). The Whisper transcript
+  matched completely, with numbers spoken as Urdu words (269, 35.5, 20 Nov).
+- Found while testing: Gemini wrote "20 November" in **Latin letters inside the Urdu advice**. The check now
+  rejects Latin letters in Urdu text (also catches "NDVI"); the next Gemini text said "20 نومبر".
+- Frontend: Listen plays server audio ("Preparing voice…" first, about 10 s); Roman Urdu reuses the Urdu audio
+  (replay 0.1 s, no new request); browser voice only as fallback. Browser-tested with a real click.
+- Note: `localhost` from Python/curl on this PC adds ~2 s (IPv6 tried first); 127.0.0.1 is 0.4 s. The app's
+  Vite proxy already uses 127.0.0.1.
+- Limits: the WAV is ~1.1 MB per advice (about 48 KB/s), which is heavy on slow mobile data; compressing it
+  needs an extra encoder. **A person still has to listen on a real phone** for naturalness (Test D).
+- Tests: 113 pass (11 new for TTS and the Urdu Latin-letter check).
+
+## 2026-11-16 — Fix: English spoken in the Urdu voice (reported by user)
+- **Bug:** the Urdu audio began with "Read this Urdu farming advice slowly…". The English style instruction sent
+  before the text was being spoken. **My earlier check missed it:** Whisper was forced to `language=ur`, so it
+  dropped the English part from the transcript. Re-checked the old audio with auto-detect: the English was there.
+- Fix: TTS now receives **only the advice text** (no instruction); cache version bumped to v2 and old audio deleted.
+  Regression test checks the request body contains nothing but the text.
+- Verified: 3 real advices spoken and transcribed with Whisper **auto-detect** (it writes spoken Urdu in
+  Devanagari); no English heard in any of them.
+- Same report, wording: Gemini Urdu still used English words in Urdu script (کمزور پیچز = "patches"), plus
+  "20 November" in Latin letters (that one came from a result cached before the Latin-letter check; daily cache cleared).
+  Prompt now asks for plain village Urdu with examples; the check rejects common English loanwords in Urdu
+  script (پیچز، چیک، ہیلتھ، کراپ، فیلڈ…) and English words in Roman Urdu (check, crop, health, patches…).
+  All template strings scanned: pure. Live: Gemini Urdu/Roman Urdu passed as pure ("کمزور حصے", "فصل کی صحت").
+- Tests: 118 pass. The final click-to-listen test in the browser could not be redone because the pane was hidden
+  (frontend unchanged by this fix).
+- **Lesson:** when checking audio with speech-to-text, never force the expected language.
+
+## 2026-11-16 — Pushed M3-M6 + voice
+- Checked first: `.env` never committed on any branch; no key-like strings in tracked files.
+- Pushed `feature/water-balance`, `feature/zones-overlay`, `feature/advisor-voice`, `feature/frontend-map`.
+- Stacked PRs: #1 (M1 -> develop), #2 (M2), #3 (M3), #4 (M4), #5 (M5), #6 (M6 + voice), each based on the
+  previous branch. **Merge in order #1 -> #6**; after each merge, change the next PR's base to `develop`.
+  Nothing is merged into `develop` yet: teammates should start from `feature/frontend-map`.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

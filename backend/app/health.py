@@ -34,8 +34,8 @@ def check_llm() -> dict:
 
 
 def check_tts() -> dict:
-    if config.TTS_PROVIDER:
-        return {"status": "configured", "provider": config.TTS_PROVIDER}
+    if config.GEMINI_API_KEY:
+        return {"status": "configured", "provider": "gemini", "models": config.TTS_MODELS}
     return {"status": "fallback", "note": "no TTS provider; browser voice will be used"}
 
 

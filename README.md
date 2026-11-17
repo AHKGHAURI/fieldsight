@@ -50,4 +50,8 @@ The hackathon rules require every external API, dataset and library to be disclo
 | Esri World Imagery basemap | Satellite background map | Esri terms of use; attribution shown on the map |
 | Google Gemini API (`gemini-3.5-flash`) | Rewording computed advice in simple Urdu / Roman Urdu / English (never decides) | Google API terms; free tier |
 | Groq API (`openai/gpt-oss-120b`) | Backup for the wording step | Groq terms; free tier |
-| *To be added:* Recharts, TTS provider | | |
+| Recharts | Crop-health and soil-water charts | MIT |
+| Noto Nastaliq Urdu (Google Fonts) | Readable Urdu script | SIL Open Font License |
+| Google Gemini text-to-speech (`gemini-3.8-flash-tts`, voice "Kore") | Reading the advice aloud in Urdu / English | Google API terms; free tier |
+| Groq Whisper (`whisper-large-v3`) | Development check only: transcribing generated audio to confirm it is intelligible (not used by the app) | Groq terms |
+| Browser Web Speech API | Fallback voice if server audio fails | Built into browsers |
