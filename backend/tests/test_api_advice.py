@@ -1,0 +1,37 @@
+from fastapi.testclient import TestClient
+
+from app import main
+
+FACTS = {"crop": "wheat", "days_after_sowing": 28, "status": "yellow", "confidence": "medium",
+         "action": "irrigate_soon",
+         "reasons": [{"code": "irrigate_soon", "days": 2, "date": "2026-11-22", "depth_mm": 50}]}
+
+
+def test_advice_endpoint_template_when_no_llm(monkeypatch):
+    monkeypatch.setattr(main, "llm_providers", lambda: [])
+    r = TestClient(main.app).post("/api/advice", json=FACTS)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["source"] == "template"
+    assert "22 November" in body["en"]["text"] and "50 mm" in body["en"]["text"]
+
+
+def test_advice_endpoint_rejects_bad_status():
+    r = TestClient(main.app).post("/api/advice", json=dict(FACTS, status="purple"))
+    assert r.status_code == 422
+
+
+def test_advice_endpoint_skips_reason_missing_numbers(monkeypatch):
+    monkeypatch.setattr(main, "llm_providers", lambda: [])
+    r = TestClient(main.app).post("/api/advice", json=dict(FACTS, reasons=[{"code": "irrigate_soon"}]))
+    assert r.status_code == 200 and "Irrigate" not in r.json()["en"]["text"]
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("providers", [[], [("fake", lambda p: {})]])
+def test_advice_endpoint_rejects_unknown_reason(monkeypatch, providers):
+    monkeypatch.setattr(main, "llm_providers", lambda: providers)
+    r = TestClient(main.app).post("/api/advice", json=dict(FACTS, reasons=[{"code": "buy_pesticide"}]))
+    assert r.status_code == 422
