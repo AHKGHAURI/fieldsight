@@ -25,3 +25,11 @@ CORS_ORIGINS = [o.strip() for o in os.getenv(
 
 CACHE_DIR = Path(os.getenv("CACHE_DIR", BACKEND_DIR / "cache"))
 HTTP_TIMEOUT_S = float(os.getenv("HTTP_TIMEOUT_S", "10"))
+
+# Satellite engine tuning (see build guide sections 4.2 and 5.1)
+S2_MAX_CLOUD = float(os.getenv("S2_MAX_CLOUD", "60"))           # scene-level cloud % pre-filter
+S2_MIN_CLEAR_FRACTION = float(os.getenv("S2_MIN_CLEAR_FRACTION", "0.3"))  # share of field pixels clear
+S2_READ_THREADS = int(os.getenv("S2_READ_THREADS", "12"))  # 16 caused occasional read failures
+S2_SEARCH_CACHE_TTL_S = float(os.getenv("S2_SEARCH_CACHE_TTL_S", str(6 * 3600)))
+S2_DEFAULT_DAYS_BACK = int(os.getenv("S2_DEFAULT_DAYS_BACK", "120"))
+MAX_FIELD_HECTARES = float(os.getenv("MAX_FIELD_HECTARES", "400"))  # ~1000 acres; protects the server
