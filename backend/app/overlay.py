@@ -17,9 +17,10 @@ from .zones import ZONE_NORMAL, ZONE_STRONG, ZONE_WEAK, zone_map
 # Two palettes, chosen by the user in the app's settings. The frontend legends (index.css .legend)
 # use the same colours.
 #   standard:   red -> yellow -> green, the familiar crop-health scale (the default).
-#   colorblind: for red-green colour blindness. NDVI is one hue, pale -> dark green (ColorBrewer YlGn),
-#               read by lightness; zones are brown-orange vs teal (checked for colour-blind separation),
-#               with "normal" a light neutral tint so the two ends stand out.
+#   colorblind: checked by simulating protan, deutan and tritan vision (Machado), over typical ground
+#               colours because the overlay is semi-transparent. NDVI: one green hue with evenly spaced
+#               lightness (light -> dark), so it reads by lightness alone. Zones: orange vs blue with an
+#               opaque light "normal" (every pair, and each class vs the ground, clearly apart).
 # The NDVI scale is absolute so different dates are comparable.
 PALETTES = ("standard", "colorblind")
 NDVI_STOPS = {  # (ndvi, (r, g, b))
@@ -28,17 +29,17 @@ NDVI_STOPS = {  # (ndvi, (r, g, b))
         (0.5, (217, 239, 139)), (0.65, (102, 189, 99)), (0.8, (0, 104, 55)),
     ],
     "colorblind": [
-        (0.0, (255, 255, 229)), (0.15, (247, 252, 185)), (0.3, (217, 240, 163)), (0.4, (173, 221, 142)),
-        (0.5, (120, 198, 121)), (0.6, (65, 171, 93)), (0.7, (35, 132, 67)), (0.8, (0, 90, 50)),
+        (0.0, (168, 188, 105)), (0.16, (131, 165, 71)), (0.32, (94, 142, 44)),
+        (0.48, (56, 119, 28)), (0.64, (16, 95, 23)), (0.8, (0, 70, 20)),
     ],
 }
 ZONE_COLOURS = {
     "standard": {ZONE_WEAK: (215, 48, 39), ZONE_NORMAL: (254, 224, 139), ZONE_STRONG: (26, 152, 80)},
-    "colorblind": {ZONE_WEAK: (179, 88, 6), ZONE_NORMAL: (247, 247, 247), ZONE_STRONG: (26, 154, 138)},
+    "colorblind": {ZONE_WEAK: (224, 130, 20), ZONE_NORMAL: (244, 241, 230), ZONE_STRONG: (33, 102, 172)},
 }
 ZONE_ALPHA = {
     "standard": {ZONE_WEAK: 230, ZONE_NORMAL: 230, ZONE_STRONG: 230},
-    "colorblind": {ZONE_WEAK: 230, ZONE_NORMAL: 110, ZONE_STRONG: 230},
+    "colorblind": {ZONE_WEAK: 230, ZONE_NORMAL: 230, ZONE_STRONG: 230},
 }
 DST_CRS = CRS.from_epsg(4326)
 
