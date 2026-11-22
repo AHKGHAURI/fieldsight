@@ -13,7 +13,8 @@ WEATHER_CHART_PAST_DAYS = 14
 def weather_and_balance(polygon: dict, today: date, crop: str | None, sowing_date: date | None,
                         soil: str, irrigations: list[dict]) -> dict:
     c = shape(polygon).centroid
-    window_start = today - timedelta(days=config.WEATHER_PAST_DAYS_MAX)
+    # Wide enough that a Season Replay from sowing to today is not truncated
+    window_start = today - timedelta(days=config.WATER_BALANCE_MAX_DAYS)
     have_crop = crop is not None and sowing_date is not None
 
     start = max(sowing_date, window_start) if have_crop else today - timedelta(days=WEATHER_CHART_PAST_DAYS)
@@ -38,7 +39,7 @@ def weather_and_balance(polygon: dict, today: date, crop: str | None, sowing_dat
     full_resets = [e for e in irrigations if e.get("depth_mm") is None and e["date"] >= start.isoformat()]
     start_assumed = sowing_date < window_start and not full_resets
     if start_assumed:
-        notes.append(f"Sowing was more than {config.WEATHER_PAST_DAYS_MAX} days ago: the soil is assumed full "
+        notes.append(f"Sowing was more than {config.WATER_BALANCE_MAX_DAYS} days ago: the soil is assumed full "
                      f"on {start.isoformat()}. Tap 'I irrigated' after the next irrigation for accurate advice.")
     if crop == "rice":
         notes.append("Rice is usually kept flooded; this soil-bucket model suits upland crops, "

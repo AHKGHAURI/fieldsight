@@ -78,14 +78,19 @@ def evaluate(today: date, field_id: str, crop: str | None, ndvi: dict | None, zo
     # --- R4 rain expected: delay irrigation advice -------------------------------------------
     rain2 = rain_next(weather["daily"], today, R4_WINDOW_DAYS) if weather else 0.0
     if r1 and rain2 >= R4_RAIN_MM:
-        action = "wait_for_rain"
-        status = YELLOW  # rain should cover the need; red only if it does not come
-        reasons.append({"code": "rain_expected", "rain_mm": rain2})
+        if action == "irrigate_now":
+            # Crop is already short of water — keep irrigate-now, but mention the coming rain
+            reasons.append({"code": "rain_expected", "rain_mm": rain2})
+        else:
+            action = "wait_for_rain"
+            status = YELLOW  # rain should cover the need; red only if it does not come
+            reasons.append({"code": "rain_expected", "rain_mm": rain2})
 
     # --- R2 possible crop stress -------------------------------------------------------------
     stage = wb["stage"] if wb else None
     drop = ndvi_drop(ndvi["series"]) if ndvi else None
-    if drop and drop["drop"] > R2_NDVI_DROP and stage != RIPENING_STAGE:
+    beyond_season = bool(wb and wb.get("beyond_season"))
+    if drop and drop["drop"] > R2_NDVI_DROP and stage != RIPENING_STAGE and not beyond_season:
         status = _raise(_raise(status, YELLOW), RED if r1 else YELLOW)
         reasons.append({"code": "vigour_falling", "drop": drop["drop"], "days": drop["days"]})
 
@@ -119,7 +124,9 @@ def evaluate(today: date, field_id: str, crop: str | None, ndvi: dict | None, zo
     confidence = min((c for c, _ in conf), key=_CONF.index, default="high")
 
     # --- R6 healthy ---------------------------------------------------------------------------
-    if status == GREEN:
+    # Don't claim "healthy" when we had no crop info or no clear image to actually inspect
+    _no_check = any(r["code"] in ("need_crop_info", "no_clear_image") for r in reasons)
+    if status == GREEN and not _no_check:
         reasons.append({"code": "healthy"})
 
     latest = summary["latest"] if summary else None

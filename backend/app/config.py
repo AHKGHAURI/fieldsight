@@ -13,11 +13,14 @@ STAC_URL = os.getenv("STAC_URL", "https://earth-search.aws.element84.com/v1")
 # Collection 1: consistent reprocessing with correct offset metadata (see PROGRESS.md, Test B)
 S2_COLLECTION = os.getenv("S2_COLLECTION", "sentinel-2-c1-l2a")
 OPEN_METEO_URL = os.getenv("OPEN_METEO_URL", "https://api.open-meteo.com/v1/forecast")
+# Historical-forecast API: for replays (as_of_date in the past) and sowings older than 92 days.
+# It stores the forecast as it was issued on each date, so a replay shows what a farmer would have seen.
+OPEN_METEO_HISTORICAL_URL = os.getenv(
+    "OPEN_METEO_HISTORICAL_URL", "https://historical-forecast-api.open-meteo.com/v1/forecast")
 
 # Optional keys: the app degrades gracefully without them
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-TTS_PROVIDER = os.getenv("TTS_PROVIDER", "")
 # Model names checked against each provider's model list on 2026-11-16; override in .env if they change
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
@@ -47,4 +50,6 @@ S2_DEFAULT_DAYS_BACK = int(os.getenv("S2_DEFAULT_DAYS_BACK", "120"))
 WEATHER_CACHE_TTL_S = float(os.getenv("WEATHER_CACHE_TTL_S", "3600"))
 WEATHER_PAST_DAYS_MAX = 92   # Open-Meteo forecast API limit for past_days
 WEATHER_FORECAST_DAYS = 7
+# The water balance may look back further than the forecast API (Season Replay)
+WATER_BALANCE_MAX_DAYS = int(os.getenv("WATER_BALANCE_MAX_DAYS", "400"))
 MAX_FIELD_HECTARES = float(os.getenv("MAX_FIELD_HECTARES", "400"))  # ~1000 acres; protects the server
