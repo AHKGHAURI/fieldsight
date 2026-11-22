@@ -27,6 +27,7 @@ const PATHS = {
   rain: <path d="M7 15.5a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 8.5a3.5 3.5 0 0 1-.5 7M9 19l-1 2M13 19l-1 2M17 19l-1 2" />,
   shrink: <path d="M7 4.5l5 5 5-5M7 19.5l5-5 5 5" />,
   expand: <path d="M7 9l5-5 5 5M7 15l5 5 5-5" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
   chevron: <path d="M9 6l6 6-6 6" />,
   satellite: <><rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(45 12 12)" /><path d="M4 8l4 4M16 12l4 4M5.5 18.5a9 9 0 0 1 0-13" /></>,
 }

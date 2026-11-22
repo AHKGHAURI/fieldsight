@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import About from './components/About'
 import AuthPage from './components/AuthPage'
-import { NdviChart, WaterChart, WeatherStrip } from './components/Charts'
+import FieldCharts from './components/Charts'
 import FieldForm from './components/FieldForm'
 import FieldMap from './components/FieldMap'
 import Icon from './components/Icon'
@@ -243,14 +243,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                 </div>
               )}
 
-              <div dir="ltr">
-                {result.ndvi && <NdviChart series={result.ndvi.series} lang={lang} />}
-                {result.water_balance && <WaterChart balance={result.water_balance} lang={lang} today={today} />}
-                {result.weather && <WeatherStrip weather={result.weather} lang={lang} />}
-              </div>
-              {result.notes?.length > 0 && (
-                <ul className="notes" dir="ltr">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-              )}
+              <FieldCharts result={result} lang={lang} today={today} />
             </>
           )}
             </div>

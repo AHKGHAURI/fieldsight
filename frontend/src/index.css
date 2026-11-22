@@ -17,6 +17,8 @@
   --green-bg: #e4f4e8;
   --yellow-bg: #fff3d4;
   --red-bg: #fde5e1;
+  /* water: rain and soil water; dry: water shortage (validated pair, light + dark) */
+  --water: #2f7fc1; --water-bg: #dcebf7; --dry: #b4570f; --forecast: rgba(47, 127, 193, 0.08);
   --focus: #1d6fb8;
   --r-lg: 24px;
   --r-md: 14px;
@@ -31,6 +33,7 @@
   :root {
     --bg: #0d1410; --card: #17201a; --soft: #1e2921; --ink: #e8eee9; --muted: #9fb0a3; --line: #2a362d;
     --brand: #66bd63; --on-brand: #07140c; --green-bg: #173322; --yellow-bg: #3a3014; --red-bg: #3d1a17;
+    --water: #3f8fd2; --water-bg: #1c3346; --dry: #c8681c; --forecast: rgba(63, 143, 210, 0.12);
     --focus: #7fb8ee; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.3);
   }
 }
@@ -258,12 +261,35 @@ button { font: inherit; color: inherit; }
 .legend .ramp { width: 140px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, #a50026, #f46d43, #fee08b, #d9ef8b, #66bd63, #006837); }
 .legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .legend .weak { background: #d73027; } .legend .normal { background: #fee08b; } .legend .strong { background: #1a9850; }
-.chart-card { background: var(--soft); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
-.chart-card h3 { font-size: 0.92rem; margin-bottom: 6px; }
-.weather-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-.weather-day { padding: 6px 0; border-radius: 10px; background: var(--card); }
+.chart-card { background: var(--soft); border-radius: 16px; padding: 12px; margin-top: 12px; }
+.chart-card h3 { font-size: 0.95rem; margin-bottom: 6px; }
+
+/* farmer view of the numbers: plain words first, charts behind "show details" */
+.farm-card { background: var(--soft); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.farm-card h3 { font-size: 0.95rem; color: var(--muted); font-weight: 700; }
+.farm-card h3.urdu { line-height: 1.8; }
+.meter-value { font-size: 1.35rem; font-weight: 800; }
+.meter-value.urdu { font-size: 1.25rem; line-height: 1.9; }
+.meter { position: relative; height: 18px; border-radius: 999px; background: var(--water-bg); overflow: hidden; }
+.meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--water); }
+.meter-fill.low { background: var(--dry); }
+.meter-mark { position: absolute; inset-block: -2px; width: 3px; margin-inline-start: -1.5px; background: var(--ink); border-radius: 2px; }
+.meter-scale { position: relative; display: flex; justify-content: space-between; min-height: 1.6em; }
+.meter-scale .mark-label { position: absolute; transform: translateX(-50%); white-space: nowrap; color: var(--ink); font-weight: 700; }
+[dir='rtl'] .meter-scale .mark-label { transform: translateX(50%); }
+.health-text { font-size: 1.05rem; font-weight: 800; display: flex; align-items: baseline; gap: 8px; }
+.health-text.urdu { line-height: 1.9; }
+.health-text .trend-icon { font-size: 1.2rem; }
+.health-text.up .trend-icon { color: var(--ok); } .health-text.down .trend-icon { color: var(--dry); }
+.spark { display: block; }
+.more-charts summary { cursor: pointer; font-weight: 800; color: var(--brand); padding: 8px 0; min-height: 40px; }
+.more-charts summary.urdu { line-height: 1.9; }
+.weather-strip { display: grid; grid-template-columns: repeat(7, minmax(min-content, 1fr)); gap: 4px; text-align: center; overflow-x: auto; }
+.weather-day { padding: 6px 3px; border-radius: 10px; background: var(--card); }
 .weather-day .temp { font-weight: 800; font-size: 0.88rem; }
-.weather-day .rain { color: #3b82c4; font-weight: 700; font-size: 0.82rem; }
+.weather-day .rain { color: var(--water); font-weight: 800; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 2px; }
+.weather-day .day-name { font-weight: 700; font-size: 0.74rem; white-space: nowrap; }
+.weather-day .day-name.urdu { line-height: 1.8; }
 .notes { font-size: 0.82rem; color: var(--muted); padding-inline-start: 18px; list-style: disc; }
 .about { display: flex; flex-direction: column; gap: 10px; line-height: 1.55; }
 .about ol, .about ul { padding-inline-start: 20px; list-style: revert; }

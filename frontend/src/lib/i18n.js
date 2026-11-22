@@ -44,6 +44,27 @@ const T = {
   noImage: { ur: 'کوئی صاف تصویر نہیں', roman_ur: 'Koi saaf tasveer nahin', en: 'No clear image' },
   cropHealth: { ur: 'فصل کی صحت', roman_ur: 'Fasal ki sehat', en: 'Crop health' },
   waterInSoil: { ur: 'مٹی میں پانی کی کمی', roman_ur: 'Mitti mein pani ki kami', en: 'Water missing from soil' },
+  // farmer view of the charts
+  soilWater: { ur: 'مٹی میں پانی', roman_ur: 'Mitti mein pani', en: 'Water in the soil' },
+  waterLeft: { ur: '{n}٪ پانی باقی ہے', roman_ur: '{n}% pani baqi hai', en: '{n}% water left' },
+  waterLater: { ur: '{d} دن بعد: {n}٪', roman_ur: '{d} din baad: {n}%', en: 'In {d} days: {n}%' },
+  irrigateMark: { ur: 'پانی لگانے کی حد', roman_ur: 'Pani lagane ki had', en: 'Irrigate at this line' },
+  meterFull: { ur: 'بھرا ہوا', roman_ur: 'Bhara hua', en: 'Full' },
+  meterEmpty: { ur: 'خالی', roman_ur: 'Khali', en: 'Empty' },
+  healthUp: { ur: 'پچھلے تین ہفتوں میں بہتر ہوئی', roman_ur: 'Pichhlay teen hafton mein behtar hui', en: 'Better than 3 weeks ago' },
+  healthSame: { ur: 'تین ہفتوں سے ویسی ہی ہے', roman_ur: 'Teen hafton se wesi hi hai', en: 'About the same as 3 weeks ago' },
+  healthDown: { ur: 'پچھلے تین ہفتوں میں کمزور ہوئی', roman_ur: 'Pichhlay teen hafton mein kamzor hui', en: 'Weaker than 3 weeks ago' },
+  healthFew: { ur: 'ابھی کافی صاف تصویریں نہیں', roman_ur: 'Abhi kaafi saaf tasveerein nahin', en: 'Not enough clear images yet' },
+  tomorrow: { ur: 'کل', roman_ur: 'Kal', en: 'Tmrw' },
+  rainNote: { ur: 'بارش ملی میٹر میں', roman_ur: 'Barish mm mein', en: 'Rain in mm' },
+  moreCharts: { ur: 'مکمل تفصیل دیکھیں', roman_ur: 'Mukammal tafseel dekhein', en: 'Show detailed charts' },
+  lgSmoothed: { ur: 'اوسط', roman_ur: 'Ausat', en: 'Smoothed' },
+  lgClear: { ur: 'صاف تصویر', roman_ur: 'Saaf tasveer', en: 'Clear image' },
+  lgHaze: { ur: 'دھند', roman_ur: 'Dhund', en: 'Haze' },
+  lgRain: { ur: 'بارش', roman_ur: 'Barish', en: 'Rain' },
+  lgMissing: { ur: 'پانی کی کمی', roman_ur: 'Pani ki kami', en: 'Water missing' },
+  lgIrrigate: { ur: 'پانی لگائیں', roman_ur: 'Pani lagayein', en: 'Irrigate' },
+  unitMm: { ur: 'ملی میٹر', roman_ur: 'mm', en: 'mm' },
   weather: { ur: 'موسم', roman_ur: 'Mausam', en: 'Weather' },
   mapLayer: { ur: 'نقشہ', roman_ur: 'Naqsha', en: 'Map layer' },
   layerHealth: { ur: 'صحت', roman_ur: 'Sehat', en: 'Health' },
@@ -179,4 +200,10 @@ MONTHS.roman_ur = MONTHS.en
 export function shortDate(iso, lang = 'en') {
   const [, m, d] = iso.split('-').map(Number)
   return `${d} ${MONTHS[lang][m - 1]}`
+}
+
+export const WEEKDAYS = {
+  ur: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'],
+  roman_ur: ['Itwar', 'Peer', 'Mangal', 'Budh', 'Jumeraat', 'Juma', 'Hafta'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 }
