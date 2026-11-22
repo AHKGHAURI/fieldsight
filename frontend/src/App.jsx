@@ -131,7 +131,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           </div>
 
           <aside className="float-panel" dir={langDir}>
-            {view === 'about' && <About onBack={() => setView(result ? 'dashboard' : 'home')} />}
+            {view === 'about' && <About lang={lang} onBack={() => setView(result ? 'dashboard' : 'home')} />}
 
             {view === 'fields' && (
               <>
