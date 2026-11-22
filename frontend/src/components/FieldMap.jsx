@@ -5,6 +5,7 @@ import '@geoman-io/leaflet-geoman-free'
 import 'leaflet/dist/leaflet.css'
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
 import { layerToPolygon } from '../lib/geo'
+import { DRAW_TEXT } from '../lib/i18n'
 
 const FAISALABAD = [31.42, 73.08] // Leaflet uses [lat, lon]
 const toLatLngs = (polygon) => polygon.coordinates[0].map(([lon, lat]) => [lat, lon])
@@ -13,10 +14,12 @@ const toLatLngs = (polygon) => polygon.coordinates[0].map(([lon, lat]) => [lat, 
 const STATUS_COLOR = { green: '#2e8b47', yellow: '#e3a920', red: '#d64532', none: '#ffffff' }
 
 /** Polygon drawing tool. The drawn shape is handed to the parent; the parent's state is what we display. */
-function DrawControl({ enabled, onDrawn }) {
+function DrawControl({ enabled, onDrawn, lang }) {
   const map = useMap()
   useEffect(() => {
     if (!enabled) return undefined
+    // tool texts in the app's language; set before the controls are built so the toolbar uses them
+    map.pm.setLang(`fn_${lang}`, DRAW_TEXT[lang] ?? DRAW_TEXT.en, 'en')
     map.pm.addControls({
       position: 'topleft',
       drawPolygon: true,
@@ -36,7 +39,7 @@ function DrawControl({ enabled, onDrawn }) {
       map.pm.disableDraw()
       map.pm.removeControls()
     }
-  }, [map, enabled, onDrawn])
+  }, [map, enabled, onDrawn, lang])
   return null
 }
 
@@ -130,7 +133,7 @@ function LocateHandle({ locateRef }) {
 }
 
 /** `fields` set = overview of all fields; otherwise the single `polygon` being drawn or viewed. */
-export default function FieldMap({ polygon, fields, hoverId, onPick, onHover, drawing, onDrawn, overlay, locateRef }) {
+export default function FieldMap({ polygon, fields, hoverId, onPick, onHover, drawing, onDrawn, overlay, locateRef, lang }) {
   const overview = !!fields
   const frame = useMemo(() => {
     const pts = overview ? fields.filter((f) => f.polygon).flatMap((f) => toLatLngs(f.polygon))
@@ -158,7 +161,7 @@ export default function FieldMap({ polygon, fields, hoverId, onPick, onHover, dr
         <Polygon positions={toLatLngs(polygon)}
                  pathOptions={{ color: '#f5c518', weight: 3, fill: !overlay, fillOpacity: 0.1 }} />
       )}
-      <DrawControl enabled={drawing} onDrawn={onDrawn} />
+      <DrawControl enabled={drawing} onDrawn={onDrawn} lang={lang} />
       <FitFrame frame={frame} />
       <LocateHandle locateRef={locateRef} />
       <ResizeWatch frame={frame} />

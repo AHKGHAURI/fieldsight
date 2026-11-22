@@ -207,3 +207,36 @@ export const WEEKDAYS = {
   roman_ur: ['Itwar', 'Peer', 'Mangal', 'Budh', 'Jumeraat', 'Juma', 'Hafta'],
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 }
+
+/** Texts for the map's polygon-drawing tool (Leaflet-Geoman). Only the polygon tool is used.
+    Every language sets all seven texts, English included: Geoman's setLang merges into (and so
+    overwrites) its built-in English, so English must be set explicitly too. */
+export const DRAW_TEXT = {
+  en: {
+    buttonTitles: { drawPolyButton: 'Draw my field' },
+    tooltips: {
+      firstVertex: 'Click to place the first corner',
+      continueLine: 'Click to place the next corner',
+      finishPoly: 'Click the first corner to finish',
+    },
+    actions: { finish: 'Finish', removeLastVertex: 'Remove last corner', cancel: 'Cancel' },
+  },
+  ur: {
+    buttonTitles: { drawPolyButton: 'کھیت کی حد بنائیں' },
+    tooltips: {
+      firstVertex: 'پہلا کونا لگانے کے لیے نقشے پر دبائیں',
+      continueLine: 'اگلا کونا لگانے کے لیے دبائیں',
+      finishPoly: 'ختم کرنے کے لیے پہلے کونے پر دبائیں',
+    },
+    actions: { finish: 'مکمل', removeLastVertex: 'آخری کونا ہٹائیں', cancel: 'منسوخ' },
+  },
+  roman_ur: {
+    buttonTitles: { drawPolyButton: 'Khet ki had banayein' },
+    tooltips: {
+      firstVertex: 'Pehla kona lagane ke liye naqshay par dabayein',
+      continueLine: 'Agla kona lagane ke liye dabayein',
+      finishPoly: 'Khatam karne ke liye pehle konay par dabayein',
+    },
+    actions: { finish: 'Mukammal', removeLastVertex: 'Aakhri kona hatayein', cancel: 'Mansookh' },
+  },
+}

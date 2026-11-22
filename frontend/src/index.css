@@ -229,6 +229,12 @@ button { font: inherit; color: inherit; }
   font: 800 0.82rem/1.3 'Manrope', system-ui, sans-serif; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); pointer-events: none;
 }
 .leaflet-tooltip.field-label::before { display: none; }
+/* drawing tool in Urdu: hints and action buttons in Nastaliq, right to left */
+.map-card.lang-ur .leaflet-tooltip:not(.field-label),
+.map-card.lang-ur .leaflet-pm-actions-container .leaflet-pm-action {
+  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; direction: rtl; line-height: 1.9;
+}
+.map-card.lang-ur .leaflet-pm-actions-container .leaflet-pm-action { padding-block: 0; }
 .leaflet-tooltip.field-label.on { background: #101a14; color: #fff; }
 .field-text { display: flex; flex-direction: column; flex: 1; min-width: 0; color: var(--ink); }
 .field-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

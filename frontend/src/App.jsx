@@ -150,10 +150,10 @@ function Workspace({ session, settings, setSettings, onLogout }) {
         </header>
 
         <main className={`stage view-${view} ${panelMin ? 'panel-min' : ''} ${mapOpen ? 'map-open' : ''}`}>
-          <div className="map-card">
+          <div className={`map-card lang-${lang}`}>
             <FieldMap polygon={field.polygon} drawing={view === 'home' && !field.polygon}
                       fields={view === 'fields' ? fields : null} hoverId={hoverId} onHover={setHoverId} onPick={openField}
-                      onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} />
+                      onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} lang={lang} />
             {/* Phone dashboard only (CSS): the map starts as a strip so the advice comes first */}
             <button className="map-size-btn" dir={langDir} onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
               <Icon name={mapOpen ? 'shrink' : 'expand'} size={16} />
