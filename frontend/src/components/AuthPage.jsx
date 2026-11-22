@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { AuthError, continueAsGuest, logIn, resetPassword, signUp, startSession } from '../lib/auth'
 import { LANGS, t } from '../lib/i18n'
 import AuthArt from './AuthArt'
@@ -68,8 +68,34 @@ export default function AuthPage({ lang, setLang, onAuth }) {
 
   const go = (nextScreen, nextMode = mode) => { setScreen(nextScreen); setMode(nextMode); setError(''); setPassword('') }
 
+  // navigator.clipboard only exists on https or localhost (not on a phone opening http://192.168.x.x),
+  // so fall back to the older copy command, and if that fails too, select the code for a manual copy.
+  const codeRef = useRef(null)
   const copy = async () => {
-    try { await navigator.clipboard.writeText(pending.recoveryCode); setCopied(true) } catch { /* user can still copy by hand */ }
+    const text = pending.recoveryCode
+    let ok = false
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true }
+    } catch { /* try the fallback */ }
+    if (!ok) {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.setAttribute('readonly', '')
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px' // 16px: no zoom on iOS
+      document.body.appendChild(ta)
+      ta.select()
+      ta.setSelectionRange(0, text.length)
+      try { ok = document.execCommand('copy') } catch { ok = false }
+      ta.remove()
+    }
+    if (!ok && codeRef.current) {
+      const range = document.createRange()
+      range.selectNodeContents(codeRef.current)
+      const sel = window.getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+    setCopied(ok ? 'yes' : 'manual')
   }
 
   const eye = (
@@ -154,9 +180,10 @@ export default function AuthPage({ lang, setLang, onAuth }) {
             <span className="badge-ok"><Icon name="check" size={26} /></span>
             <h1 className={urdu}>{t('saveCodeTitle', lang)}</h1>
             <p className={`auth-sub ${urdu}`}>{t('saveCodeHelp', lang)}</p>
-            <div className="code-box" dir="ltr" aria-label={t('recoveryCode', lang)}>{pending.recoveryCode}</div>
+            <div className="code-box" ref={codeRef} dir="ltr" aria-label={t('recoveryCode', lang)}>{pending.recoveryCode}</div>
             <button type="button" className="ghost" onClick={copy}>
-              <Icon name={copied ? 'check' : 'copy'} size={18} /> {copied ? t('copied', lang) : t('copyCode', lang)}
+              <Icon name={copied === 'yes' ? 'check' : 'copy'} size={18} />{' '}
+              {copied === 'yes' ? t('copied', lang) : copied === 'manual' ? t('copyManual', lang) : t('copyCode', lang)}
             </button>
             <button type="button" className="primary" onClick={() => onAuth(startSession(pending.session))}>{t('savedCode', lang)}</button>
           </>

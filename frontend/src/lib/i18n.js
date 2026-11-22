@@ -128,6 +128,7 @@ const T = {
     en: 'If you forget your password, this code lets you set a new one. Write it down or take a screenshot. It will not be shown again.',
   },
   copyCode: { ur: 'کوڈ کاپی کریں', roman_ur: 'Code copy karein', en: 'Copy code' },
+  copyManual: { ur: 'کوڈ چن لیا گیا ہے، اب خود نقل کریں', roman_ur: 'Code select ho gaya, ab khud copy karein', en: 'Code selected: copy it yourself' },
   copied: { ur: 'کاپی ہو گیا', roman_ur: 'Copy ho gaya', en: 'Copied' },
   savedCode: { ur: 'میں نے کوڈ محفوظ کر لیا', roman_ur: 'Main ne code mehfooz kar liya', en: 'I saved my code' },
   errRecovery: { ur: 'نمبر/ای میل یا ریکوری کوڈ غلط ہے۔', roman_ur: 'Number/email ya recovery code ghalat hai.', en: 'Wrong number/email or recovery code.' },
