@@ -312,7 +312,7 @@ button { font: inherit; color: inherit; }
 .legend.urdu { line-height: 1.9; }
 .ramp-wrap { position: relative; padding-top: 22px; }
 .legend { --ramp: #a50026, #f46d43 25%, #fee08b 44%, #d9ef8b 62%, #66bd63 81%, #006837; }
-.legend.cb { --ramp: #ffffe5, #f7fcb9 19%, #d9f0a3 38%, #addd8e 50%, #78c679 62%, #41ab5d 75%, #238443 88%, #005a32; }
+.legend.cb { --ramp: #a8bc69, #83a547 20%, #5e8e2c 40%, #38771c 60%, #105f17 80%, #004614; }
 .legend .ramp { display: block; height: 12px; border-radius: 6px; border: 1px solid var(--line); background: linear-gradient(to right, var(--ramp)); }
 [dir='rtl'] .legend .ramp { background: linear-gradient(to left, var(--ramp)); }
 .ramp-mark { position: absolute; top: 18px; bottom: -3px; width: 2px; margin-inline-start: -1px; background: var(--ink); }
@@ -325,7 +325,7 @@ button { font: inherit; color: inherit; }
 .zone-keys > span { display: inline-flex; align-items: center; gap: 6px; }
 .legend .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid var(--line); }
 .legend .weak { background: #d73027; } .legend .normal { background: #fee08b; } .legend .strong { background: #1a9850; }
-.legend.cb .weak { background: #b35806; } .legend.cb .normal { background: #f7f7f7; } .legend.cb .strong { background: #1a9a8a; }
+.legend.cb .weak { background: #e08214; } .legend.cb .normal { background: #f4f1e6; } .legend.cb .strong { background: #2166ac; }
 .chart-card { background: var(--soft); border-radius: 16px; padding: 12px; margin-top: 12px; }
 .chart-card h3 { font-size: 0.95rem; margin-bottom: 6px; }
 

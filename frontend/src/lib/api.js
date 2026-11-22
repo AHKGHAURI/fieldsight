@@ -47,7 +47,7 @@ export const getAdvice = (facts) =>
 // Map overlay image in the chosen palette ('standard' or 'colorblind').
 // Bump OVERLAY_STYLE when the overlay colours change: the images are cached for a day, so a new
 // address makes browsers fetch the new colours (the backend ignores this parameter).
-const OVERLAY_STYLE = 4
+const OVERLAY_STYLE = 5
 export const imageUrl = (path, palette = 'standard') => `${BASE}${path}&palette=${palette}&style=${OVERLAY_STYLE}`
 
 /** Server text-to-speech (Gemini). Returns an audio Blob (WAV). */

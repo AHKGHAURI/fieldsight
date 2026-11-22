@@ -121,7 +121,7 @@ def test_colorblind_palette_avoids_red_and_green():
     a[:8, :8] = 0.1
     zones, _ = render_png(a, CRS, TRANSFORM, mode="zones", palette="colorblind")
     seen = _colours(zones)
-    assert (179, 88, 6) in seen                      # weaker = brown-orange
+    assert (224, 130, 20) in seen                    # weaker = orange
     assert (215, 48, 39) not in seen and (26, 152, 80) not in seen
     low, _ = render_png(np.full((20, 20), 0.0, "float32"), CRS, TRANSFORM, palette="colorblind")
-    assert _colours(low) == {(255, 255, 229)}        # bare soil = palest end of the one-hue scale
+    assert _colours(low) == {(168, 188, 105)}        # bare soil = lightest step of the one-hue scale
