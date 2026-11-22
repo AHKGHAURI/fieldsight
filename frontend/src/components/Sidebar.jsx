@@ -30,9 +30,13 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
     <>
       {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label={t('menu', lang)}>
+        <div className="phulkari side-band" aria-hidden="true" />
         <div className="side-brand">
           <Logo size={38} />
-          <div><strong>Fasal Nigehbaan</strong><span>{t('cropHealth', lang)}</span></div>
+          <div>
+            <strong className="brand-ur" lang="ur" dir="rtl">فصل نگہبان</strong>
+            <span className="brand-en" lang="en">Fasal Nigehbaan</span>
+          </div>
           <button className="icon-btn side-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
 

@@ -117,7 +117,14 @@ export default function AuthPage({ lang, setLang, onAuth }) {
       </div>
 
       <main className="auth-card">
-        <div className="auth-brand"><Logo size={34} /><span>Fasal Nigehbaan</span></div>
+        <div className="phulkari auth-band" aria-hidden="true" />
+        <div className="auth-brand">
+          <Logo size={34} />
+          <span className="brand-names">
+            <span className="brand-ur" lang="ur" dir="rtl">فصل نگہبان</span>
+            <span className="brand-en" lang="en">Fasal Nigehbaan</span>
+          </span>
+        </div>
 
         {screen === 'form' && (
           <>

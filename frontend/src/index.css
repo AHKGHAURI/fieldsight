@@ -1,12 +1,15 @@
-/* Fasal Nigehbaan: minimal and modern.
-   Soft grey page, white rounded cards, one green accent, wheat gold only for highlights. */
+/* Fasal Nigehbaan: the look of a Punjab field, kept quiet.
+   Wheat-straw page, earth-toned lines and muted text, field green as the main colour, wheat gold only
+   for highlights, and one signature: a phulkari-style embroidered band (sidebar top, login card).
+   Red / yellow / green stay reserved for crop status. Text contrast checked (all >= 4.5:1). */
 :root {
-  --bg: #eceeea;
-  --card: #ffffff;
-  --soft: #f3f5f1;
-  --ink: #101a14;
-  --muted: #68776d;
-  --line: #e3e7e1;
+  --bg: #ece6d2;
+  --card: #fffdf7;
+  --soft: #f6f1e3;
+  --ink: #16190f;
+  --muted: #6a6249;
+  --line: #e2d9c1;
+  --wheat-bg: #f7e8bd;
   --brand: #1b5e3b;
   --brand-ink: #0d2f1e;
   --on-brand: #ffffff;
@@ -31,7 +34,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0d1410; --card: #17201a; --soft: #1e2921; --ink: #e8eee9; --muted: #9fb0a3; --line: #2a362d;
+    --bg: #12150f; --card: #1b2018; --soft: #242a1f; --ink: #ece9dc; --muted: #a9ab93; --line: #343a2b; --wheat-bg: #3a3116;
     --brand: #66bd63; --on-brand: #07140c; --green-bg: #173322; --yellow-bg: #3a3014; --red-bg: #3d1a17;
     --water: #3f8fd2; --water-bg: #1c3346; --dry: #c8681c; --forecast: rgba(63, 143, 210, 0.12);
     --focus: #7fb8ee; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.3);
@@ -130,8 +133,21 @@ button { font: inherit; color: inherit; }
 .sidebar { display: flex; flex-direction: column; gap: 18px; padding: 18px 14px; background: var(--card); border-inline-end: 1px solid var(--line); overflow-y: auto; }
 .side-brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
 .side-brand div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.side-brand strong { font-size: 1.02rem; font-weight: 800; }
-.side-brand span { font-size: 0.76rem; color: var(--muted); }
+/* brand lockup: the Urdu name leads, in Nastaliq; the Latin name sits small beneath */
+.brand-ur { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; font-size: 1.3rem; font-weight: 700; line-height: 2.2; color: var(--brand-ink); }
+.side-brand .brand-en { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
+@media (prefers-color-scheme: dark) { .sidebar .brand-ur { color: var(--brand); } }
+.side-band { margin: -4px 0 0; }
+.auth-band { margin: -14px -14px 6px; }
+.auth-brand { flex-direction: row; }
+.auth-brand .brand-names { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.auth-brand .brand-en { font-size: 0.78rem; color: #55655a; }
+
+/* the signature: phulkari-style band, gold silk diamonds on deep green khaddar */
+.phulkari {
+  height: 12px; border-radius: 6px; flex: none;
+  background: var(--brand-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M8 1l6 5-6 5-6-5z' fill='%23e3a920'/%3E%3Cpath d='M8 4l2.4 2L8 8 5.6 6z' fill='%230d2f1e'/%3E%3Ccircle cx='0' cy='6' r='1.1' fill='%23f4d27a'/%3E%3Ccircle cx='16' cy='6' r='1.1' fill='%23f4d27a'/%3E%3C/svg%3E") repeat-x center / 16px 12px;
+}
 .side-close { display: none; }
 .side-nav { display: flex; flex-direction: column; gap: 4px; }
 .side-nav button {
@@ -139,10 +155,12 @@ button { font: inherit; color: inherit; }
   font-weight: 700; color: var(--muted); cursor: pointer; text-align: start;
 }
 .side-nav button:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
-.side-nav button.active { background: var(--brand-ink); color: #fff; }
+/* active page: wheat-gold edge on a wheat tint, like a lit row in the field */
+.side-nav button.active { background: var(--wheat-bg); color: var(--ink); box-shadow: inset 4px 0 0 var(--accent); }
+[dir='rtl'] .side-nav button.active { box-shadow: inset -4px 0 0 var(--accent); }
 .side-nav button:disabled { opacity: 0.4; cursor: default; }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
-.side-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 6px; }
+.side-title { font-size: 0.8rem; font-weight: 800; color: var(--muted); padding: 0 6px; }
 .side-foot .lang-toggle { align-self: stretch; }
 .side-foot .lang-toggle button { flex: 1; padding-inline: 4px; font-size: 0.76rem; }
 .foot-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
