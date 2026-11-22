@@ -1,32 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import About from './components/About'
+import AuthPage from './components/AuthPage'
 import { NdviChart, WaterChart, WeatherStrip } from './components/Charts'
 import FieldForm from './components/FieldForm'
 import FieldMap from './components/FieldMap'
+import Icon from './components/Icon'
 import MyFields from './components/MyFields'
 import StatusCard from './components/StatusCard'
-import { analyze, getAdvice, getHealth, imageUrl } from './lib/api'
+import Sidebar from './components/Sidebar'
+import { analyze, getAdvice, imageUrl } from './lib/api'
 import { m2ToAcres, polygonAreaM2 } from './lib/geo'
-import { LANGS, t } from './lib/i18n'
+import { getSession, logOut } from './lib/auth'
+import { CROP_NAMES, LANGS, t } from './lib/i18n'
 import { loadFields, loadSettings, newId, removeField, saveSettings, todayIso, upsertField } from './lib/storage'
 
 const MIN_ACRES = 2
 
-function HealthPill() {
-  const [status, setStatus] = useState('checking')
-  useEffect(() => {
-    getHealth().then((h) => setStatus(h.status)).catch(() => setStatus('offline'))
-  }, [])
-  const label = { checking: '…', ok: '●', degraded: '● data issue', offline: '● offline' }
-  return <span className={`pill pill-${status}`} title={`Server: ${status}`}>{label[status] ?? status}</span>
-}
-
 const emptyField = () => ({ id: newId(), name: '', polygon: null, crop: '', sowingDate: '', soil: 'loam', irrigations: [] })
 
-export default function App() {
-  const [settings, setSettings] = useState(loadSettings)
-  const [fields, setFields] = useState(loadFields)
-  const [view, setView] = useState('home') // home | dashboard | about
+function Workspace({ session, settings, setSettings, onLogout }) {
+  const userId = session.id
+  const [fields, setFields] = useState(() => loadFields(userId))
+  const [view, setView] = useState('home') // home | fields | dashboard | about
+  const [menuOpen, setMenuOpen] = useState(false)
   const [field, setField] = useState(emptyField)
   const [result, setResult] = useState(null)
   const [advice, setAdvice] = useState(null)
@@ -39,11 +35,6 @@ export default function App() {
   const runId = useRef(0)
   const lang = settings.lang
   const today = todayIso()
-
-  useEffect(() => saveSettings(settings), [settings])
-  useEffect(() => {
-    document.documentElement.classList.toggle('big-text', settings.bigText)
-  }, [settings.bigText])
 
   const onDrawn = useCallback((polygon) => setField((f) => ({ ...f, polygon })), [])
 
@@ -58,7 +49,7 @@ export default function App() {
       setResult(res)
       setAdvice(res.advice)
       setView('dashboard')
-      setFields((list) => upsertField(list, { ...f, name: f.name || `Field ${list.length + 1}`, lastStatus: res.status }))
+      setFields((list) => upsertField(list, { ...f, name: f.name || `Field ${list.length + 1}`, lastStatus: res.status }, userId))
       if (res.llm_available) {
         setImproving(true)
         getAdvice(res.facts)
@@ -88,6 +79,13 @@ export default function App() {
     setView('home')
   }
 
+  const navigate = (id) => {
+    setMenuOpen(false)
+    if (id === 'home') newField()
+    else if (id === 'dashboard') { if (result) setView('dashboard') }
+    else setView(id)
+  }
+
   const irrigatedToday = field.irrigations?.some((e) => e.date === today)
   const onIrrigated = () => {
     if (irrigatedToday) return
@@ -109,64 +107,81 @@ export default function App() {
     : null
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
+  const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: field.name, about: t('about', lang) }[view]
+  const hello = session.guest ? t('guestUser', lang) : t('greeting', lang, { name: session.name })
+
   return (
-    <div className="app">
-      <header className="topbar">
-        <button className="brand" onClick={newField} title={t('addField', lang)}>
-          <h1>Fasal Nigehbaan</h1>
-          <span className="tagline">{t('cropHealth', lang)} · {t('weather', lang)} · 💧</span>
-        </button>
-        <div className="top-controls">
-          <div className="lang-toggle" role="group" aria-label="Language">
-            {LANGS.map((l) => (
-              <button key={l.id} className={l.id === lang ? 'on' : ''}
-                      onClick={() => setSettings((s) => ({ ...s, lang: l.id }))}>{l.label}</button>
-            ))}
+    <div className="app" dir={langDir}>
+      <Sidebar lang={lang} view={view} hasResult={!!result} session={session} settings={settings} setSettings={setSettings}
+               onNav={navigate} onLogout={onLogout} open={menuOpen} onClose={() => setMenuOpen(false)} />
+
+      <div className="content">
+        <header className="content-head">
+          <button className="icon-btn burger" onClick={() => setMenuOpen(true)} aria-label={t('menu', lang)}><Icon name="menu" /></button>
+          <div>
+            <h1 className={lang === 'ur' ? 'urdu' : ''}>{hello}</h1>
+            <p className="muted">{viewTitle}</p>
           </div>
-          <button className={`btn-small ${settings.bigText ? 'on' : ''}`} title={t('bigText', lang)}
-                  onClick={() => setSettings((s) => ({ ...s, bigText: !s.bigText }))}>A+</button>
-          <button className="btn-small" onClick={() => setView('about')} title={t('about', lang)}>?</button>
-          <HealthPill />
-        </div>
-      </header>
+        </header>
 
-      <main className="layout">
-        <FieldMap polygon={field.polygon} drawing={view === 'home' && !field.polygon}
-                  onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} />
+        <main className="stage">
+          <div className="map-card">
+            <FieldMap polygon={field.polygon} drawing={view === 'home' && !field.polygon}
+                      onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} />
+          </div>
 
-        <aside className="panel" dir={langDir}>
-          {view === 'about' && <About onBack={() => setView(result ? 'dashboard' : 'home')} />}
+          <aside className="float-panel" dir={langDir}>
+            {view === 'about' && <About onBack={() => setView(result ? 'dashboard' : 'home')} />}
 
-          {view === 'home' && (
-            <>
-              <h2>{t('addField', lang)}</h2>
-              {!field.polygon ? (
-                <>
-                  <p className={lang === 'ur' ? 'urdu' : ''}>{t('drawHelp', lang)}</p>
-                  <button className="btn" onClick={locate}>📍 {t('useLocation', lang)}</button>
-                </>
-              ) : (
-                <>
-                  <p className="big-number">{acres.toFixed(1)} acres</p>
-                  {acres < MIN_ACRES && <p className="warn">{t('smallField', lang)}</p>}
-                  <FieldForm field={field} onChange={setField} onSubmit={() => run(field)} lang={lang} busy={busy} />
-                  {busy && <p className="muted small">{t('firstTime', lang)}</p>}
-                  <button className="btn link-btn" onClick={() => setField((f) => ({ ...f, polygon: null }))}>
-                    ✎ {t('redraw', lang)}
-                  </button>
-                </>
-              )}
-              {error && <p className="error">{error}</p>}
-              <MyFields fields={fields} lang={lang} onOpen={openField}
-                        onDelete={(id) => setFields((list) => removeField(list, id))} />
-            </>
-          )}
+            {view === 'fields' && (
+              <>
+                <h2>{t('myFields', lang)}</h2>
+                {busy && <p className="muted small">{t('analyzing', lang)}</p>}
+                {error && <p className="error">{error}</p>}
+                <MyFields fields={fields} lang={lang} onOpen={openField} onAdd={newField}
+                          onDelete={(id) => setFields((list) => removeField(list, id, userId))} />
+              </>
+            )}
+
+            {view === 'home' && (
+              <>
+                <h2>{t('addField', lang)}</h2>
+                <ol className="steps" aria-label={t('addField', lang)}>
+                  <li className={field.polygon ? 'done' : 'cur'}>{t('stepDraw', lang)}</li>
+                  <li className={field.polygon ? 'cur' : ''}>{t('stepDetails', lang)}</li>
+                </ol>
+                {!field.polygon ? (
+                  <>
+                    <p className={lang === 'ur' ? 'urdu' : ''}>{t('drawHelp', lang)}</p>
+                    <button className="btn" onClick={locate}><Icon name="pin" size={18} /> {t('useLocation', lang)}</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="big-number">{acres.toFixed(1)} {t('acres', lang)}</p>
+                    {acres < MIN_ACRES && <p className="warn">{t('smallField', lang)}</p>}
+                    <FieldForm field={field} onChange={setField} onSubmit={() => run(field)} lang={lang} busy={busy} />
+                    {busy && <p className="muted small">{t('firstTime', lang)}</p>}
+                    <button className="link-btn" onClick={() => setField((f) => ({ ...f, polygon: null }))}>
+                      <Icon name="pencil" size={16} /> {t('redraw', lang)}
+                    </button>
+                  </>
+                )}
+                {error && <p className="error">{error}</p>}
+              </>
+            )}
 
           {view === 'dashboard' && result && advice && (
             <>
               <div className="dash-head">
-                <button className="btn" onClick={newField}>← {t('back', lang)}</button>
-                <strong>{field.name}</strong>
+                <button className="icon-btn" onClick={() => setView('fields')} aria-label={t('back', lang)}><Icon name="arrowLeft" /></button>
+                <div className="dash-title">
+                  <strong>{field.name}</strong>
+                  <span className="muted small">
+                    {[field.crop && CROP_NAMES[field.crop]?.[lang],
+                      result.facts?.days_after_sowing != null && t('daysAfterSowing', lang, { n: result.facts.days_after_sowing })]
+                      .filter(Boolean).join(' · ')}
+                  </span>
+                </div>
               </div>
               <StatusCard key={`${lang}|${advice[lang].text}`}
                           result={result} advice={advice} lang={lang} improving={improving}
@@ -202,8 +217,30 @@ export default function App() {
               )}
             </>
           )}
-        </aside>
-      </main>
+          </aside>
+        </main>
+      </div>
     </div>
   )
+}
+
+export default function App() {
+  const [settings, setSettings] = useState(loadSettings)
+  const [session, setSession] = useState(getSession)
+
+  useEffect(() => saveSettings(settings), [settings])
+  useEffect(() => {
+    document.documentElement.classList.toggle('big-text', settings.bigText)
+  }, [settings.bigText])
+
+  const handleLogout = () => {
+    logOut()
+    setSession(null)
+  }
+
+  if (!session) {
+    return <AuthPage lang={settings.lang} setLang={(l) => setSettings((s) => ({ ...s, lang: l }))} onAuth={setSession} />
+  }
+  // key = user id: switching accounts remounts the workspace, so no data leaks between users
+  return <Workspace key={session.id} session={session} settings={settings} setSettings={setSettings} onLogout={handleLogout} />
 }

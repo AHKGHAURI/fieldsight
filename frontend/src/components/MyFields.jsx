@@ -1,23 +1,43 @@
+import { m2ToAcres, polygonAreaM2 } from '../lib/geo'
 import { CROP_NAMES, t } from '../lib/i18n'
+import Icon from './Icon'
 
-export default function MyFields({ fields, lang, onOpen, onDelete }) {
-  if (!fields.length) return null
+const STATUS_KEY = { green: 'statusGreen', yellow: 'statusYellow', red: 'statusRed' }
+
+/** Cards for every saved field: name, crop and size, last known status, open and delete. */
+export default function MyFields({ fields, lang, onOpen, onDelete, onAdd }) {
+  if (!fields.length) {
+    return (
+      <div className="empty">
+        <span className="empty-icon"><Icon name="leaf" size={26} /></span>
+        <strong>{t('noFields', lang)}</strong>
+        <p className="muted">{t('noFieldsHelp', lang)}</p>
+        <button className="btn-primary" onClick={onAdd}><Icon name="plus" size={18} /> {t('addField', lang)}</button>
+      </div>
+    )
+  }
   return (
-    <section className="my-fields">
-      <h3>{t('myFields', lang)}</h3>
-      <ul>
-        {fields.map((f) => (
+    <ul className="field-list">
+      {fields.map((f) => {
+        const acres = f.polygon ? m2ToAcres(polygonAreaM2(f.polygon)) : null
+        const meta = [f.crop && CROP_NAMES[f.crop]?.[lang], acres != null && `${acres.toFixed(1)} ${t('acres', lang)}`].filter(Boolean).join(' · ')
+        return (
           <li key={f.id}>
-            <button className="field-row" onClick={() => onOpen(f)}>
+            <button className="field-card" onClick={() => onOpen(f)}>
               <span className={`dot dot-${f.lastStatus ?? 'none'}`} aria-hidden="true" />
-              <span className="field-name">{f.name || 'Field'}</span>
-              <span className="muted small">{f.crop ? CROP_NAMES[f.crop][lang] : ''}</span>
+              <span className="field-text">
+                <strong>{f.name || 'Field'}</strong>
+                <small className="muted">{meta}</small>
+              </span>
+              {f.lastStatus && <span className={`tag tag-${f.lastStatus}`}>{t(STATUS_KEY[f.lastStatus], lang)}</span>}
+              <Icon name="chevron" size={18} />
             </button>
-            <button className="btn-icon" title={t('delete', lang)} aria-label={t('delete', lang)}
-                    onClick={() => onDelete(f.id)}>✕</button>
+            <button className="icon-btn danger" title={t('delete', lang)} aria-label={t('delete', lang)} onClick={() => onDelete(f.id)}>
+              <Icon name="trash" size={18} />
+            </button>
           </li>
-        ))}
-      </ul>
-    </section>
+        )
+      })}
+    </ul>
   )
 }

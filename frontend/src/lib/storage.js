@@ -1,7 +1,7 @@
 // "My fields" and settings, saved in this browser only (localStorage). Every access is guarded:
 // storage can be unavailable (private mode, blocked site data) and the app must still work.
 
-const FIELDS_KEY = 'fn.fields.v1'
+const FIELDS_KEY = 'fn.fields.v1' // guests and pre-login data; signed-in users get their own key
 const SETTINGS_KEY = 'fn.settings.v1'
 
 function read(key, fallback) {
@@ -21,20 +21,22 @@ function write(key, value) {
   }
 }
 
-export const loadFields = () => read(FIELDS_KEY, [])
-export const saveFields = (fields) => write(FIELDS_KEY, fields)
+const fieldsKey = (userId) => (!userId || userId === 'guest' ? FIELDS_KEY : `${FIELDS_KEY}.${userId}`)
+
+export const loadFields = (userId) => read(fieldsKey(userId), [])
+export const saveFields = (fields, userId) => write(fieldsKey(userId), fields)
 
 /** Insert or update a field by id; returns the new list. */
-export function upsertField(fields, field) {
+export function upsertField(fields, field, userId) {
   const rest = fields.filter((f) => f.id !== field.id)
   const next = [{ ...field, updatedAt: new Date().toISOString() }, ...rest]
-  saveFields(next)
+  saveFields(next, userId)
   return next
 }
 
-export function removeField(fields, id) {
+export function removeField(fields, id, userId) {
   const next = fields.filter((f) => f.id !== id)
-  saveFields(next)
+  saveFields(next, userId)
   return next
 }
 
