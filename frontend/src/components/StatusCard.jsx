@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { shortDate, t } from '../lib/i18n'
 import { speak, stopSpeaking } from '../lib/speech'
+import Icon from './Icon'
 
-const ICON = { green: '✓', yellow: '!', red: '!!' }
+const ICON = { green: 'check', yellow: 'alert', red: 'alert' }
 
 function IrrigateBy({ facts, lang }) {
   const action = facts.action
@@ -10,7 +11,7 @@ function IrrigateBy({ facts, lang }) {
   let value
   if (action === 'irrigate_now') value = t('today', lang)
   else if (action === 'no_irrigation_this_week') value = t('noWaterWeek', lang)
-  else if (action === 'wait_for_rain') value = '🌧'
+  else if (action === 'wait_for_rain') value = <Icon name="rain" size={28} />
   else if (facts.irrigate_by) value = shortDate(facts.irrigate_by, lang)
   else return null
   return (
@@ -53,7 +54,7 @@ export default function StatusCard({ result, advice, lang, improving, onIrrigate
   return (
     <section className={`status-card status-${facts.status}`} aria-live="polite">
       <div className="status-top">
-        <span className="status-icon" aria-hidden="true">{ICON[facts.status]}</span>
+        <span className="status-icon" aria-hidden="true"><Icon name={ICON[facts.status]} size={24} /></span>
         <h2 className={isUrdu ? 'urdu' : ''} dir={isUrdu ? 'rtl' : 'ltr'}>{a.headline}</h2>
       </div>
 
@@ -72,11 +73,13 @@ export default function StatusCard({ result, advice, lang, improving, onIrrigate
 
       <div className="actions">
         <button className="btn btn-primary btn-big" onClick={togglePlay}>
-          {preparing ? `⏳ ${t('preparingVoice', lang)}` : speaking ? `■ ${t('stop', lang)}` : `▶ ${t('play', lang)}`}
+          {preparing ? t('preparingVoice', lang) : speaking
+            ? <><Icon name="stop" size={18} /> {t('stop', lang)}</>
+            : <><Icon name="play" size={18} /> {t('play', lang)}</>}
         </button>
         {facts.action && (
           <button className="btn btn-big" onClick={onIrrigated} disabled={irrigatedToday}>
-            💧 {t('irrigated', lang)}
+            <Icon name="drop" size={18} /> {t('irrigated', lang)}
           </button>
         )}
       </div>
