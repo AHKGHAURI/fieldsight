@@ -10,6 +10,8 @@
   --muted: #6a6249;
   --line: #e2d9c1;
   --wheat-bg: #f7e8bd;
+  --brand-text: var(--brand-ink); --irrigate-bg: rgba(255, 255, 255, 0.65);
+  color-scheme: light;
   --brand: #1b5e3b;
   --brand-ink: #0d2f1e;
   --on-brand: #ffffff;
@@ -32,12 +34,24 @@
   color: var(--ink);
   background: var(--bg);
 }
+/* Dark: chosen in settings (data-theme="dark"), or "Auto" (no data-theme) on a phone set to dark.
+   The two blocks hold the same values; keep them in step. "Light" (data-theme="light") skips both. */
+:root[data-theme='dark'] {
+  --bg: #12150f; --card: #1b2018; --soft: #242a1f; --ink: #ece9dc; --muted: #a9ab93; --line: #343a2b; --wheat-bg: #3a3116;
+  --brand: #66bd63; --on-brand: #07140c; --green-bg: #173322; --yellow-bg: #3a3014; --red-bg: #3d1a17;
+  --water: #3f8fd2; --water-bg: #1c3346; --dry: #c8681c; --forecast: rgba(63, 143, 210, 0.12);
+  --focus: #7fb8ee; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.3);
+  --brand-text: var(--brand); --irrigate-bg: rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #12150f; --card: #1b2018; --soft: #242a1f; --ink: #ece9dc; --muted: #a9ab93; --line: #343a2b; --wheat-bg: #3a3116;
     --brand: #66bd63; --on-brand: #07140c; --green-bg: #173322; --yellow-bg: #3a3014; --red-bg: #3d1a17;
     --water: #3f8fd2; --water-bg: #1c3346; --dry: #c8681c; --forecast: rgba(63, 143, 210, 0.12);
     --focus: #7fb8ee; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.3);
+    --brand-text: var(--brand); --irrigate-bg: rgba(0, 0, 0, 0.25);
+    color-scheme: dark;
   }
 }
 html.big-text { --fs: 19px; }
@@ -77,6 +91,9 @@ button { font: inherit; color: inherit; }
 .lang-toggle { display: inline-flex; background: var(--soft); border-radius: 12px; padding: 3px; }
 .lang-toggle button { border: 0; background: none; padding: 7px 11px; border-radius: 9px; white-space: nowrap; font-size: 0.84rem; font-weight: 700; color: var(--muted); cursor: pointer; }
 .lang-toggle .on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.theme-toggle { display: flex; }
+.theme-toggle button { flex: 1; }
+.theme-toggle button.urdu { line-height: 1.6; padding-block: 4px; }
 .layer-toggle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .layer-toggle button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 .layer-toggle .on { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
@@ -136,7 +153,7 @@ button { font: inherit; color: inherit; }
 /* brand lockup: the Urdu name leads, in Nastaliq; the Latin name sits small beneath */
 .brand-ur { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; font-size: 1.3rem; font-weight: 700; line-height: 2.2; color: var(--brand-ink); }
 .side-brand .brand-en { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
-@media (prefers-color-scheme: dark) { .sidebar .brand-ur { color: var(--brand); } }
+.sidebar .brand-ur { color: var(--brand-text); }
 .side-band { margin: -4px 0 0; }
 .auth-band { margin: -14px -14px 6px; }
 .auth-brand { flex-direction: row; }
@@ -270,8 +287,7 @@ button { font: inherit; color: inherit; }
 .status-top h2 { font-size: 1.2rem; }
 .status-icon { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; }
 .status-green .status-icon { background: var(--ok); } .status-yellow .status-icon { background: #c68f00; } .status-red .status-icon { background: var(--bad); }
-.irrigate-by { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.65); }
-@media (prefers-color-scheme: dark) { .irrigate-by { background: rgba(0, 0, 0, 0.25); } }
+.irrigate-by { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--irrigate-bg); }
 .irrigate-by .label { font-size: 0.88rem; color: var(--muted); font-weight: 700; }
 .irrigate-by .value { font-size: 1.7rem; font-weight: 800; display: inline-flex; align-items: center; }
 .advice-text { font-size: 1.02rem; }

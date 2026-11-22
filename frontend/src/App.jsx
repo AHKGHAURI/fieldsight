@@ -279,6 +279,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('big-text', settings.bigText)
   }, [settings.bigText])
+  // Light / Dark chosen in settings; "auto" leaves it to the phone's own setting
+  useEffect(() => {
+    const root = document.documentElement
+    if (settings.theme === 'light' || settings.theme === 'dark') root.dataset.theme = settings.theme
+    else delete root.dataset.theme
+  }, [settings.theme])
 
   const handleLogout = () => {
     logOut()

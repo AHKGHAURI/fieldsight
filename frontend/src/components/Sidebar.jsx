@@ -59,6 +59,12 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
                       onClick={() => setSettings((s) => ({ ...s, lang: l.id }))}>{l.label}</button>
             ))}
           </div>
+          <div className="theme-toggle lang-toggle" role="group" aria-label={t('theme', lang)}>
+            {[['light', 'themeLight'], ['dark', 'themeDark'], ['auto', 'themeAuto']].map(([id, key]) => (
+              <button key={id} className={`${(settings.theme ?? 'auto') === id ? 'on' : ''} ${lang === 'ur' ? 'urdu' : ''}`} aria-pressed={(settings.theme ?? 'auto') === id}
+                      onClick={() => setSettings((s) => ({ ...s, theme: id }))}>{t(key, lang)}</button>
+            ))}
+          </div>
           <div className="foot-row">
             <button className={`chip ${settings.bigText ? 'on' : ''}`} aria-pressed={settings.bigText}
                     onClick={() => setSettings((s) => ({ ...s, bigText: !s.bigText }))}>A+ {t('bigText', lang)}</button>
