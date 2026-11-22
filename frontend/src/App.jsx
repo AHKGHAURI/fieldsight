@@ -33,12 +33,13 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const [note, setNote] = useState('')
   const [panelMin, setPanelMin] = useState(false) // panel shrunk to a bar so the map is free
   const [mapOpen, setMapOpen] = useState(false) // phone dashboard: map strip enlarged
+  const [hoverId, setHoverId] = useState(null) // field highlighted on both the map and the list
   const locateRef = useRef(null)
   const runId = useRef(0)
   const lang = settings.lang
   const today = todayIso()
 
-  useEffect(() => setMapOpen(false), [view])
+  useEffect(() => { setMapOpen(false); setHoverId(null) }, [view])
 
   const onDrawn = useCallback((polygon) => {
     setField((f) => ({ ...f, polygon }))
@@ -146,6 +147,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
         <main className={`stage view-${view} ${panelMin ? 'panel-min' : ''} ${mapOpen ? 'map-open' : ''}`}>
           <div className="map-card">
             <FieldMap polygon={field.polygon} drawing={view === 'home' && !field.polygon}
+                      fields={view === 'fields' ? fields : null} hoverId={hoverId} onHover={setHoverId} onPick={openField}
                       onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} />
             {/* Phone dashboard only (CSS): the map starts as a strip so the advice comes first */}
             <button className="map-size-btn" dir={langDir} onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
@@ -175,7 +177,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                 <h2>{t('myFields', lang)}</h2>
                 {busy && <p className="muted small">{t('analyzing', lang)}</p>}
                 {error && <p className="error">{error}</p>}
-                <MyFields fields={fields} lang={lang} onOpen={openField} onAdd={newField}
+                <MyFields fields={fields} lang={lang} onOpen={openField} onAdd={newField} hoverId={hoverId} onHover={setHoverId}
                           onDelete={(id) => setFields((list) => removeField(list, id, userId))} />
               </>
             )}
