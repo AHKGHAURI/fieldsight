@@ -25,6 +25,8 @@ const PATHS = {
   trash: <path d="M4 7h16M10.5 11v6M13.5 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7" />,
   alert: <path d="M12 4l9 15.5H3zM12 10v4M12 17h.01" />,
   rain: <path d="M7 15.5a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 8.5a3.5 3.5 0 0 1-.5 7M9 19l-1 2M13 19l-1 2M17 19l-1 2" />,
+  shrink: <path d="M7 4.5l5 5 5-5M7 19.5l5-5 5 5" />,
+  expand: <path d="M7 9l5-5 5 5M7 15l5 5 5-5" />,
   chevron: <path d="M9 6l6 6-6 6" />,
   satellite: <><rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(45 12 12)" /><path d="M4 8l4 4M16 12l4 4M5.5 18.5a9 9 0 0 1 0-13" /></>,
 }

@@ -47,6 +47,24 @@ function FitField({ polygon }) {
   return null
 }
 
+/** Keep tiles correct when the map box changes size (panel minimized, phone map strip
+    opened or closed), and keep the field framed in the new size. */
+function ResizeWatch({ polygon }) {
+  const map = useMap()
+  useEffect(() => {
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize()
+      if (polygon) {
+        const pad = Math.min(40, map.getContainer().clientHeight / 8)
+        map.fitBounds(toLatLngs(polygon), { padding: [pad, pad], maxZoom: 18, animate: false })
+      }
+    })
+    ro.observe(map.getContainer())
+    return () => ro.disconnect()
+  }, [map, polygon])
+  return null
+}
+
 /** Exposes "fly to my location" to the parent. */
 function LocateHandle({ locateRef }) {
   const map = useMap()
@@ -91,6 +109,7 @@ export default function FieldMap({ polygon, drawing, onDrawn, overlay, locateRef
       <DrawControl enabled={drawing} onDrawn={onDrawn} />
       <FitField polygon={polygon} />
       <LocateHandle locateRef={locateRef} />
+      <ResizeWatch polygon={polygon} />
     </MapContainer>
   )
 }

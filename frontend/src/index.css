@@ -168,6 +168,29 @@ button { font: inherit; color: inherit; }
   display: flex; flex-direction: column; gap: 14px;
 }
 .float-panel h2 { font-size: 1.2rem; font-weight: 800; }
+.panel-body { display: contents; }
+.map-size-btn {
+  display: none; position: absolute; z-index: 1000; top: 10px; right: 10px; align-items: center; gap: 6px;
+  min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; font: inherit; font-size: 0.85rem; font-weight: 800;
+  background: var(--card); color: var(--ink); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); cursor: pointer;
+}
+.map-size-btn .urdu { line-height: 1.6; }
+.panel-body[hidden] { display: none; }
+/* minimize: a quiet corner button, so the map can be used without the panel in the way */
+.panel-min-btn { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 1; }
+.panel-body > :first-child { padding-inline-end: 40px; }
+.float-panel.min { padding: 6px; width: auto; overflow: visible; }
+.mini-bar {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 6px 6px 14px;
+  border: 0; border-radius: 14px; background: none; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; text-align: start;
+}
+[dir='rtl'] .mini-bar { padding: 6px 14px 6px 6px; }
+.mini-bar:hover { background: var(--soft); }
+.mini-text { flex: 1; min-width: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-open {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px;
+  background: var(--brand); color: var(--on-brand); font-size: 0.85rem; white-space: nowrap;
+}
 .big-number { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
 
 .steps { display: flex; gap: 8px; }
@@ -233,6 +256,7 @@ button { font: inherit; color: inherit; }
 .about { display: flex; flex-direction: column; gap: 10px; line-height: 1.55; }
 .about ol, .about ul { padding-inline-start: 20px; list-style: revert; }
 .about li { margin-bottom: 6px; }
+.about ol.urdu { list-style-type: urdu; }
 .scrim { display: none; }
 
 /* =====================  TABLET / PHONE  ===================== */
@@ -251,5 +275,18 @@ button { font: inherit; color: inherit; }
   .stage { display: flex; flex-direction: column; flex: none; }
   .map-card { position: relative; inset: auto; height: 46vh; min-height: 280px; }
   .float-panel { position: relative; inset: auto; width: auto; max-width: none; max-height: none; margin: -28px 8px 0; overflow: visible; }
+  .stage.panel-min .map-card { height: 74vh; }
+  /* phone dashboard: advice first, map as a strip the farmer can enlarge */
+  .stage.view-dashboard:not(.panel-min) .map-card { height: 150px; min-height: 0; transition: height 0.2s ease; }
+  .stage.view-dashboard.map-open:not(.panel-min) .map-card { height: 62vh; }
+  .stage.view-dashboard:not(.panel-min) .float-panel { margin-top: 10px; }
+  .stage.view-dashboard:not(.panel-min) .map-size-btn { display: inline-flex; }
+  /* listen / I irrigated stay reachable while the advice card is on screen */
+  .status-card .actions {
+    position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 10px 16px 16px;
+    background: inherit; border-radius: 0 0 18px 18px;
+  }
+  .float-panel.min { margin-top: -32px; }
+  .mini-text { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

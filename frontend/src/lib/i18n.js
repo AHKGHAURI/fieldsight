@@ -143,6 +143,10 @@ const T = {
   navDashboard: { ur: 'ڈیش بورڈ', roman_ur: 'Dashboard', en: 'Dashboard' },
   menu: { ur: 'مینو', roman_ur: 'Menu', en: 'Menu' },
   settings: { ur: 'ترتیبات', roman_ur: 'Settings', en: 'Settings' },
+  mapBigger: { ur: 'نقشہ بڑا کریں', roman_ur: 'Naqsha bara karein', en: 'Bigger map' },
+  mapSmaller: { ur: 'نقشہ چھوٹا کریں', roman_ur: 'Naqsha chhota karein', en: 'Smaller map' },
+  showMap: { ur: 'نقشہ دیکھیں', roman_ur: 'Naqsha dekhein', en: 'Show map' },
+  showPanel: { ur: 'تفصیل کھولیں', roman_ur: 'Tafseel kholein', en: 'Open details' },
   error: { ur: 'کچھ غلط ہو گیا', roman_ur: 'Kuch ghalat ho gaya', en: 'Something went wrong' },
 }
 

@@ -31,12 +31,19 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const [error, setError] = useState('')
   const [layer, setLayer] = useState('ndvi')
   const [note, setNote] = useState('')
+  const [panelMin, setPanelMin] = useState(false) // panel shrunk to a bar so the map is free
+  const [mapOpen, setMapOpen] = useState(false) // phone dashboard: map strip enlarged
   const locateRef = useRef(null)
   const runId = useRef(0)
   const lang = settings.lang
   const today = todayIso()
 
-  const onDrawn = useCallback((polygon) => setField((f) => ({ ...f, polygon })), [])
+  useEffect(() => setMapOpen(false), [view])
+
+  const onDrawn = useCallback((polygon) => {
+    setField((f) => ({ ...f, polygon }))
+    setPanelMin(false) // next step (details) needs the panel
+  }, [])
 
   const run = async (f) => {
     const id = ++runId.current
@@ -49,6 +56,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
       setResult(res)
       setAdvice(res.advice)
       setView('dashboard')
+      setPanelMin(false)
       setFields((list) => upsertField(list, { ...f, name: f.name || `Field ${list.length + 1}`, lastStatus: res.status }, userId))
       if (res.llm_available) {
         setImproving(true)
@@ -81,6 +89,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
   const navigate = (id) => {
     setMenuOpen(false)
+    setPanelMin(false)
     if (id === 'home') newField()
     else if (id === 'dashboard') { if (result) setView('dashboard') }
     else setView(id)
@@ -108,6 +117,16 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
   const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: field.name, about: t('about', lang) }[view]
+  // What the minimized bar says, so the farmer still knows where they are
+  const status = view === 'dashboard' ? result?.facts?.status : null
+  const miniText = {
+    home: field.polygon ? `${acres.toFixed(1)} ${t('acres', lang)}` : t('stepDraw', lang),
+    fields: `${t('myFields', lang)} (${fields.length})`,
+    dashboard: advice?.[lang]?.headline ?? field.name,
+    about: t('about', lang),
+  }[view]
+  const miniIcon = { home: 'pencil', fields: 'list', about: 'info' }[view]
+
   const hello = session.guest ? t('guestUser', lang) : t('greeting', lang, { name: session.name })
 
   return (
@@ -124,13 +143,31 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           </div>
         </header>
 
-        <main className="stage">
+        <main className={`stage view-${view} ${panelMin ? 'panel-min' : ''} ${mapOpen ? 'map-open' : ''}`}>
           <div className="map-card">
             <FieldMap polygon={field.polygon} drawing={view === 'home' && !field.polygon}
                       onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} />
+            {/* Phone dashboard only (CSS): the map starts as a strip so the advice comes first */}
+            <button className="map-size-btn" dir={langDir} onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
+              <Icon name={mapOpen ? 'shrink' : 'expand'} size={16} />
+              <span className={lang === 'ur' ? 'urdu' : ''}>{t(mapOpen ? 'mapSmaller' : 'mapBigger', lang)}</span>
+            </button>
           </div>
 
-          <aside className="float-panel" dir={langDir}>
+          <aside className={`float-panel ${panelMin ? 'min' : ''}`} dir={langDir}>
+            {panelMin ? (
+              <button className="mini-bar" onClick={() => setPanelMin(false)} aria-expanded="false" title={t('showPanel', lang)}>
+                {status ? <span className={`dot dot-${status}`} aria-hidden="true" /> : miniIcon && <Icon name={miniIcon} size={18} />}
+                <span className={`mini-text ${lang === 'ur' ? 'urdu' : ''}`}>{miniText}</span>
+                <span className="mini-open"><Icon name="expand" size={18} /><span>{t('showPanel', lang)}</span></span>
+              </button>
+            ) : (
+              <button className="icon-btn panel-min-btn" onClick={() => setPanelMin(true)} aria-expanded="true"
+                      aria-label={t('showMap', lang)} title={t('showMap', lang)}>
+                <Icon name="shrink" />
+              </button>
+            )}
+            <div className="panel-body" hidden={panelMin}>
             {view === 'about' && <About lang={lang} onBack={() => setView(result ? 'dashboard' : 'home')} />}
 
             {view === 'fields' && (
@@ -217,6 +254,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
               )}
             </>
           )}
+            </div>
           </aside>
         </main>
       </div>
