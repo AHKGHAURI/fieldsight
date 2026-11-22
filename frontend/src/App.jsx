@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import About from './components/About'
 import AuthPage from './components/AuthPage'
 import FieldCharts from './components/Charts'
+import ConnectionBar from './components/ConnectionBar'
 import FieldForm from './components/FieldForm'
 import FieldMap from './components/FieldMap'
 import Icon from './components/Icon'
@@ -149,6 +150,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
             {fieldMeta && <p className="muted">{fieldMeta}</p>}
           </div>
         </header>
+        <ConnectionBar lang={lang} />
 
         <main className={`stage view-${view} ${panelMin ? 'panel-min' : ''} ${mapOpen ? 'map-open' : ''}`}>
           <div className={`map-card lang-${lang}`}>
@@ -176,6 +178,18 @@ function Workspace({ session, settings, setSettings, onLogout }) {
               </button>
             )}
             <div className="panel-body" hidden={panelMin}>
+            {/* one-time tip: large text exists (shown until the farmer answers it) */}
+            {!settings.textTipSeen && !settings.bigText && (
+              <div className="text-tip">
+                <p className={lang === 'ur' ? 'urdu' : ''}>{t('textTip', lang)}</p>
+                <div className="text-tip-actions">
+                  <button className="btn-primary" onClick={() => setSettings((s) => ({ ...s, bigText: true, textTipSeen: true }))}>
+                    A+ {t('bigText', lang)}
+                  </button>
+                  <button className="link-btn" onClick={() => setSettings((s) => ({ ...s, textTipSeen: true }))}>{t('noThanks', lang)}</button>
+                </div>
+              </div>
+            )}
             {view === 'about' && <About lang={lang} onBack={() => setView(result ? 'dashboard' : 'home')} />}
 
             {view === 'fields' && (

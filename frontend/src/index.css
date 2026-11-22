@@ -183,9 +183,18 @@ button { font: inherit; color: inherit; }
 .foot-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .chip.on { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
-.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
-.pill-dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa89e; }
-.pill-ok .pill-dot { background: #3fae5a; } .pill-degraded .pill-dot { background: var(--accent); } .pill-offline .pill-dot { background: #e0584a; }
+/* connection problems only: hidden while all is well */
+.conn-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; font-weight: 700; font-size: 0.92rem; }
+.conn-bar span { flex: 1; min-width: 12rem; }
+.conn-bar span.urdu { line-height: 1.9; }
+.conn-offline { background: var(--red-bg); color: var(--ink); } .conn-offline svg { color: var(--bad); }
+.conn-degraded { background: var(--yellow-bg); color: var(--ink); } .conn-degraded svg { color: var(--warn); }
+/* one-time tip offering large text */
+.text-tip { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--wheat-bg); padding-inline-end: 48px; }
+.text-tip p { font-weight: 800; }
+.text-tip p.urdu { line-height: 1.9; }
+.text-tip-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.text-tip .btn-primary { padding: 8px 14px; border-radius: 10px; font-weight: 800; cursor: pointer; }
 .side-user { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--soft); }
 .avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--brand-ink); color: #fff; font-weight: 800; flex: none; }
 .who { display: flex; flex-direction: column; flex: 1; min-width: 0; }

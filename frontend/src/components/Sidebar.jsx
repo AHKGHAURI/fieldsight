@@ -1,21 +1,6 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from '../lib/api'
 import { LANGS, t } from '../lib/i18n'
 import Icon from './Icon'
 import Logo from './Logo'
-
-function HealthPill({ lang }) {
-  const [status, setStatus] = useState('checking')
-  useEffect(() => {
-    getHealth().then((h) => setStatus(h.status)).catch(() => setStatus('offline'))
-  }, [])
-  const label = { checking: '…', ok: 'Online', degraded: 'Data issue', offline: 'Offline' }
-  return (
-    <span className={`pill pill-${status}`} title={`Server: ${status}`} lang={lang === 'ur' ? 'en' : undefined}>
-      <i className="pill-dot" aria-hidden="true" />{label[status] ?? status}
-    </span>
-  )
-}
 
 /** Left menu: navigation on top, settings and account at the bottom. On phones it slides in over the page. */
 export default function Sidebar({ lang, view, hasResult, session, settings, setSettings, onNav, onLogout, open, onClose }) {
@@ -72,7 +57,6 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
                     onClick={() => setSettings((s) => ({ ...s, colorSafe: !s.colorSafe }))}>
               <Icon name="eye" size={14} /> {t('colorSafe', lang)}
             </button>
-            <HealthPill lang={lang} />
           </div>
 
           <div className="side-user">
