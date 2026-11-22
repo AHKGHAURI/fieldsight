@@ -117,7 +117,14 @@ function Workspace({ session, settings, setSettings, onLogout }) {
     : null
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
-  const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: field.name, about: t('about', lang) }[view]
+  // The page heading names what is on screen: on the dashboard, the field itself
+  const fieldName = field.name || fields.find((f) => f.id === field.id)?.name || ''
+  const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: fieldName, about: t('about', lang) }[view]
+  const fieldMeta = view === 'dashboard' && result
+    ? [field.crop && CROP_NAMES[field.crop]?.[lang],
+       result.facts?.days_after_sowing != null && t('daysAfterSowing', lang, { n: result.facts.days_after_sowing }),
+       field.polygon && `${acres.toFixed(1)} ${t('acres', lang)}`].filter(Boolean).join(' · ')
+    : ''
   // What the minimized bar says, so the farmer still knows where they are
   const status = view === 'dashboard' ? result?.facts?.status : null
   const miniText = {
@@ -128,8 +135,6 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   }[view]
   const miniIcon = { home: 'pencil', fields: 'list', about: 'info' }[view]
 
-  const hello = session.guest ? t('guestUser', lang) : t('greeting', lang, { name: session.name })
-
   return (
     <div className="app" dir={langDir}>
       <Sidebar lang={lang} view={view} hasResult={!!result} session={session} settings={settings} setSettings={setSettings}
@@ -138,9 +143,9 @@ function Workspace({ session, settings, setSettings, onLogout }) {
       <div className="content">
         <header className="content-head">
           <button className="icon-btn burger" onClick={() => setMenuOpen(true)} aria-label={t('menu', lang)}><Icon name="menu" /></button>
-          <div>
-            <h1 className={lang === 'ur' ? 'urdu' : ''}>{hello}</h1>
-            <p className="muted">{viewTitle}</p>
+          <div className="head-text">
+            <h1 className={/[؀-ۿ]/.test(viewTitle) ? 'urdu' : ''}>{viewTitle}</h1>
+            {fieldMeta && <p className="muted">{fieldMeta}</p>}
           </div>
         </header>
 
@@ -174,7 +179,6 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
             {view === 'fields' && (
               <>
-                <h2>{t('myFields', lang)}</h2>
                 {busy && <p className="muted small">{t('analyzing', lang)}</p>}
                 {error && <p className="error">{error}</p>}
                 <MyFields fields={fields} lang={lang} onOpen={openField} onAdd={newField} hoverId={hoverId} onHover={setHoverId}
@@ -184,7 +188,6 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
             {view === 'home' && (
               <>
-                <h2>{t('addField', lang)}</h2>
                 <ol className="steps" aria-label={t('addField', lang)}>
                   <li className={field.polygon ? 'done' : 'cur'}>{t('stepDraw', lang)}</li>
                   <li className={field.polygon ? 'cur' : ''}>{t('stepDetails', lang)}</li>
@@ -212,15 +215,9 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           {view === 'dashboard' && result && advice && (
             <>
               <div className="dash-head">
-                <button className="icon-btn" onClick={() => setView('fields')} aria-label={t('back', lang)}><Icon name="arrowLeft" /></button>
-                <div className="dash-title">
-                  <strong>{field.name}</strong>
-                  <span className="muted small">
-                    {[field.crop && CROP_NAMES[field.crop]?.[lang],
-                      result.facts?.days_after_sowing != null && t('daysAfterSowing', lang, { n: result.facts.days_after_sowing })]
-                      .filter(Boolean).join(' · ')}
-                  </span>
-                </div>
+                <button className="link-btn back-btn" onClick={() => setView('fields')}>
+                  <Icon name="arrowLeft" size={18} /> {t('myFields', lang)}
+                </button>
               </div>
               <StatusCard key={`${lang}|${advice[lang].text}`}
                           result={result} advice={advice} lang={lang} improving={improving}
