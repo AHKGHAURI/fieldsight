@@ -22,6 +22,28 @@ function IrrigateBy({ facts, lang }) {
   )
 }
 
+// Sentences end with . (English / Roman Urdu), ۔ (Urdu), ! or ?
+const SENTENCE = /[^.۔!?]+[.۔!?]*\s*/g
+// The template intro "Gandum, buwai ko 39 din." (backend advisor.INTRO): shown under the page heading already
+const INTRO = /^[^.۔!?]{1,30}[,،]\s*(بوائی کو \d+ دن|buwai ko \d+ din|\d+ days after sowing)\s*[.۔]\s*$/i
+// A closing sentence about how sure we are: shown in the line under the text already
+const CONFIDENCE = /یقین|اعتماد|بھروسہ|yaqeen|ya?qin|aitmad|aetmad|e'?timad|bharos|confiden|certain/i
+
+/** What the card shows: the advice without what the card already says elsewhere (headline = card
+    title, crop + days = page subtitle, confidence = line under the text). The voice still reads the
+    full advice, because a listener does not see the screen. */
+function displayText(a) {
+  let txt = a.text.startsWith(a.headline) ? a.text.slice(a.headline.length).trim() : a.text
+  const parts = txt.match(SENTENCE) ?? [txt]
+  if (parts.length > 1 && INTRO.test(parts[0])) parts.shift()
+  if (parts.length > 1 && CONFIDENCE.test(parts.at(-1))) parts.pop()
+  // a sentence that restates the whole headline (the AI wording often does): the title says it already
+  const norm = (x) => x.toLowerCase().replace(/[.۔!?،,]/g, '').replace(/\s+/g, ' ').trim()
+  const head = norm(a.headline)
+  const kept = head ? parts.filter((p) => !norm(p).includes(head)) : parts
+  return (kept.length ? kept : parts).join('').trim()
+}
+
 export default function StatusCard({ result, advice, lang, improving, onIrrigated, irrigatedToday }) {
   const [speaking, setSpeaking] = useState(false)
   const [preparing, setPreparing] = useState(false)
@@ -61,7 +83,7 @@ export default function StatusCard({ result, advice, lang, improving, onIrrigate
       <IrrigateBy facts={facts} lang={lang} />
 
       <p className={`advice-text ${isUrdu ? 'urdu' : ''}`} dir={isUrdu ? 'rtl' : 'ltr'}>
-        {a.text.startsWith(a.headline) ? a.text.slice(a.headline.length).trim() : a.text}
+        {displayText(a)}
       </p>
       {improving && <p className="muted small">{t('wordingImproving', lang)}</p>}
 
