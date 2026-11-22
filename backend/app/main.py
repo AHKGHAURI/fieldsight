@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .cache import DailyCache, SceneCache
+from .cache import AdviceCache, DailyCache, SceneCache
 from .advisor import build_all
 from .llm import build_advice_llm
 from .llm import providers as llm_providers
@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 app = FastAPI(
     title="Fasal Nigehbaan API",
     description="Satellite crop health and irrigation advisory (decision support, not an irrigation controller).",
-    version="0.3.0",
+    version="0.4.0",
 )
 
 app.add_middleware(
@@ -45,6 +45,7 @@ app.add_middleware(
 
 daily_cache = DailyCache(config.CACHE_DIR)
 scene_cache = SceneCache(config.CACHE_DIR)
+advice_cache = AdviceCache(config.CACHE_DIR, ttl_s=24 * 3600)
 MAX_SEASON_AGE_DAYS = 400
 
 
@@ -90,18 +91,28 @@ def tts(req: TTSRequest):
 @app.post("/api/advice")
 def advice(req: AdviceRequest):
     """Reword already-computed facts with the LLM (checked; template fallback). Lets the app show the
-    template advice instantly and swap in the LLM wording when it arrives."""
+    template advice instantly and swap in the LLM wording when it arrives. Cached per facts for a day,
+    so 'I irrigated' / dashboard revisits with the same input don't re-hit the LLM."""
     facts = req.model_dump()
     facts["reasons"] = [r.model_dump() for r in req.reasons]
+    cache_key = hashlib.sha1(req.model_dump_json().encode()).hexdigest()[:16]
+    cached = advice_cache.get(cache_key)
+    if cached is not None:
+        return cached
     try:
-        return build_advice_llm(facts) if llm_providers() else build_all(facts)
+        result = build_advice_llm(facts) if llm_providers() else build_all(facts)
     except (KeyError, ValueError, TypeError) as exc:  # unknown reason code / malformed parameters
         raise HTTPException(status_code=422, detail=f"Invalid facts: {exc}") from exc
+    advice_cache.put(cache_key, result)
+    return result
 
 
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest):
-    """Analyse a field: satellite NDVI + zones + weather + water balance -> status, confidence and advice."""
+    """Analyse a field: satellite NDVI + zones + weather + water balance -> status, confidence and advice.
+
+    Set `as_of_date` to a past date to replay a season (Season Replay): every sub-engine uses it as "today".
+    """
     try:
         polygon = normalize_polygon(req.polygon.model_dump())
     except FieldGeometryError as exc:
@@ -112,11 +123,23 @@ def analyze(req: AnalyzeRequest):
         raise HTTPException(status_code=422,
                             detail=f"Field is too large ({area / 10_000:.0f} ha); limit is {config.MAX_FIELD_HECTARES:.0f} ha")
 
-    today = date.today()
+    real_today = date.today()
+    if req.as_of_date and req.as_of_date > real_today:
+        raise HTTPException(status_code=422, detail="as_of_date is in the future")
+    if req.as_of_date and req.as_of_date < real_today - timedelta(days=MAX_SEASON_AGE_DAYS):
+        raise HTTPException(status_code=422, detail="as_of_date is more than a year ago")
+    today = req.as_of_date or real_today
     if req.sowing_date and req.sowing_date > today:
-        raise HTTPException(status_code=422, detail="Sowing date is in the future")
+        raise HTTPException(status_code=422, detail="Sowing date is after as_of_date / today")
     if req.sowing_date and req.sowing_date < today - timedelta(days=MAX_SEASON_AGE_DAYS):
-        raise HTTPException(status_code=422, detail="Sowing date is more than a year ago")
+        raise HTTPException(status_code=422, detail="Sowing date is more than a year before the analysis date")
+
+    # For a replay, extend the satellite window to at least reach sowing (NDVI before sowing is irrelevant)
+    days_back = req.days_back
+    if req.sowing_date:
+        needed = (today - req.sowing_date).days + 7  # small buffer
+        if needed > days_back:
+            days_back = min(needed, 365)
 
     # Same field + same inputs + same day -> stored result (every input is part of the key)
     fid = field_id(polygon)
@@ -130,7 +153,7 @@ def analyze(req: AnalyzeRequest):
     irrigations = [{"date": e.date.isoformat(), "depth_mm": e.depth_mm} for e in req.irrigations]
     errors = {}
     with ThreadPoolExecutor(max_workers=2) as ex:
-        sat_future = ex.submit(ndvi_series, polygon, req.days_back, today)
+        sat_future = ex.submit(ndvi_series, polygon, days_back, today)
         water_future = ex.submit(weather_and_balance, polygon, today, req.crop, req.sowing_date,
                                  req.soil, irrigations)
         zones = None
@@ -172,8 +195,12 @@ def analyze(req: AnalyzeRequest):
         "field_id": fid,
         "field": {"area_ha": round(area / 10_000, 2), "area_acres": round(area / SQ_M_PER_ACRE, 2),
                   "approx_pixels": round(area / 100)},
-        "request": {"crop": req.crop, "sowing_date": req.sowing_date.isoformat() if req.sowing_date else None,
-                    "soil": req.soil, "days_back": req.days_back, "irrigations": irrigations},
+        "request": {"crop": req.crop,
+                    "sowing_date": req.sowing_date.isoformat() if req.sowing_date else None,
+                    "soil": req.soil,
+                    "days_back": days_back,
+                    "irrigations": irrigations,
+                    "as_of_date": req.as_of_date.isoformat() if req.as_of_date else None},
         "ndvi": ndvi,
         "zones": zones,
         "weather": weather,

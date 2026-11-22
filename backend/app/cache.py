@@ -101,6 +101,12 @@ class WeatherCache(TTLCache):
     subdir = "weather"
 
 
+class AdviceCache(TTLCache):
+    """LLM-rewritten advice keyed by the facts payload (deterministic; reused for a day)."""
+
+    subdir = "advice"
+
+
 class DailyCache:
     def __init__(self, root: Path):
         self.root = Path(root) / "daily"

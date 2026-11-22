@@ -3,7 +3,7 @@
 Open-Meteo computes ET0 with the FAO Penman-Monteith method, so we don't have to.
 Data: Open-Meteo (CC BY 4.0), credited in the README.
 """
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 
@@ -22,31 +22,48 @@ def fetch_daily(lat: float, lon: float, past_days: int, today: date | None = Non
     Each row: {date, et0, rain, tmax, tmin, is_forecast}. Today counts as forecast (the day is not over).
     """
     today = today or date.today()
-    past_days = max(1, min(int(past_days), config.WEATHER_PAST_DAYS_MAX))
+    past_days = max(1, int(past_days))  # no upper cap: _request picks the historical API when needed
     lat, lon = round(lat, 2), round(lon, 2)  # ~1 km grid: nearby fields share one cached request
     cache = cache or WeatherCache(config.CACHE_DIR, config.WEATHER_CACHE_TTL_S)
     key = f"{lat}_{lon}_{past_days}_{today.isoformat()}"
 
     rows = cache.get(key)
     if rows is None:
-        rows = _request(lat, lon, past_days)
+        rows = _request(lat, lon, past_days, today)
         cache.put(key, rows)
     for r in rows:
         r["is_forecast"] = r["date"] >= today.isoformat()
     return rows
 
 
-def _request(lat: float, lon: float, past_days: int) -> list[dict]:
-    params = {
-        "latitude": lat, "longitude": lon,
-        "daily": "et0_fao_evapotranspiration,precipitation_sum,temperature_2m_max,temperature_2m_min",
-        "past_days": past_days, "forecast_days": config.WEATHER_FORECAST_DAYS,
-        "timezone": "Asia/Karachi",
-    }
+_DAILY_VARS = "et0_fao_evapotranspiration,precipitation_sum,temperature_2m_max,temperature_2m_min"
+
+
+def _request(lat: float, lon: float, past_days: int, today: date) -> list[dict]:
+    # Use the forecast API only when the whole window fits in its 92-day past limit AND today is real.
+    # Otherwise (Season Replay, or a sowing > 92 days ago) use the historical-forecast API, which stores
+    # the forecast as it was issued on that date — matching what a farmer would have seen.
+    use_forecast = past_days <= config.WEATHER_PAST_DAYS_MAX and today >= date.today()
+    if use_forecast:
+        url = config.OPEN_METEO_URL
+        params = {
+            "latitude": lat, "longitude": lon, "daily": _DAILY_VARS,
+            "past_days": past_days, "forecast_days": config.WEATHER_FORECAST_DAYS,
+            "timezone": "Asia/Karachi",
+        }
+    else:
+        url = config.OPEN_METEO_HISTORICAL_URL
+        start = today - timedelta(days=past_days - 1)
+        end = today + timedelta(days=config.WEATHER_FORECAST_DAYS - 1)
+        params = {
+            "latitude": lat, "longitude": lon, "daily": _DAILY_VARS,
+            "start_date": start.isoformat(), "end_date": end.isoformat(),
+            "timezone": "Asia/Karachi",
+        }
     last_exc = None
     for _ in range(2):
         try:
-            r = httpx.get(config.OPEN_METEO_URL, params=params, timeout=20)
+            r = httpx.get(url, params=params, timeout=20)
             r.raise_for_status()
             return _parse(r.json())
         except (httpx.HTTPError, KeyError, ValueError) as exc:

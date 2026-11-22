@@ -30,6 +30,8 @@ class AnalyzeRequest(BaseModel):
     days_back: int = Field(config.S2_DEFAULT_DAYS_BACK, ge=10, le=365)
     irrigations: list[IrrigationEvent] = Field(default_factory=list, max_length=100)
     use_llm: bool = Field(True, description="False: template advice only (fast); fetch LLM wording via /api/advice")
+    as_of_date: date | None = Field(
+        None, description="Analyse as if it were this date (Season Replay). Defaults to today.")
 
 
 class TTSRequest(BaseModel):
