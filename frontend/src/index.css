@@ -145,8 +145,8 @@ button { font: inherit; color: inherit; }
 .side-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 6px; }
 .side-foot .lang-toggle { align-self: stretch; }
 .side-foot .lang-toggle button { flex: 1; padding-inline: 4px; font-size: 0.76rem; }
-.foot-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.foot-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .chip.on { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .pill-dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa89e; }
@@ -263,10 +263,26 @@ button { font: inherit; color: inherit; }
 .actions .btn, .actions .btn-primary { flex: 1 1 130px; }
 
 .dash-head { display: flex; align-items: center; gap: 8px; }
-.legend { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
-.legend .ramp { width: 140px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, #a50026, #f46d43, #fee08b, #d9ef8b, #66bd63, #006837); }
-.legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+/* map colour keys: same colours as backend/app/overlay.py (NDVI_STOPS, ZONE_COLOURS).
+   .cb = the colour-blind palette, switched on in the sidebar settings. */
+.legend { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.legend.urdu { line-height: 1.9; }
+.ramp-wrap { position: relative; padding-top: 22px; }
+.legend { --ramp: #a50026, #f46d43 25%, #fee08b 44%, #d9ef8b 62%, #66bd63 81%, #006837; }
+.legend.cb { --ramp: #ffffe5, #f7fcb9 19%, #d9f0a3 38%, #addd8e 50%, #78c679 62%, #41ab5d 75%, #238443 88%, #005a32; }
+.legend .ramp { display: block; height: 12px; border-radius: 6px; border: 1px solid var(--line); background: linear-gradient(to right, var(--ramp)); }
+[dir='rtl'] .legend .ramp { background: linear-gradient(to left, var(--ramp)); }
+.ramp-mark { position: absolute; top: 18px; bottom: -3px; width: 2px; margin-inline-start: -1px; background: var(--ink); }
+.ramp-mark span {
+  position: absolute; top: -21px; transform: translateX(-50%); white-space: nowrap; font-size: 0.75rem; font-weight: 800; color: var(--ink);
+}
+[dir='rtl'] .ramp-mark span { transform: translateX(50%); }
+.ramp-ends { display: flex; justify-content: space-between; font-weight: 700; }
+.zone-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 700; color: var(--ink); }
+.zone-keys > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid var(--line); }
 .legend .weak { background: #d73027; } .legend .normal { background: #fee08b; } .legend .strong { background: #1a9850; }
+.legend.cb .weak { background: #b35806; } .legend.cb .normal { background: #f7f7f7; } .legend.cb .strong { background: #1a9a8a; }
 .chart-card { background: var(--soft); border-radius: 16px; padding: 12px; margin-top: 12px; }
 .chart-card h3 { font-size: 0.95rem; margin-bottom: 6px; }
 

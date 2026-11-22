@@ -57,8 +57,10 @@ def health():
 @app.get("/api/ndvi-image")
 def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
                day: date = Query(..., alias="date"),
-               mode: Literal["ndvi", "zones"] = "ndvi"):
+               mode: Literal["ndvi", "zones"] = "ndvi",
+               palette: Literal["standard", "colorblind"] = "standard"):
     """Transparent PNG of a field's NDVI (or zones) on a date; bounds in the X-Bounds header (W,S,E,N).
+    palette: 'standard' (red-yellow-green) or 'colorblind' (set in the app's settings).
 
     Only works for fields and dates already analysed (pixels come from the scene cache).
     """
@@ -66,7 +68,7 @@ def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
     if hit is None:
         raise HTTPException(status_code=404, detail="No clear image cached for this field and date; analyse first")
     meta, arr = hit
-    png, bounds = render_png(arr, meta["crs"], meta["transform"], mode=mode)
+    png, bounds = render_png(arr, meta["crs"], meta["transform"], mode=mode, palette=palette)
     return Response(content=png, media_type="image/png",
                     headers={"X-Bounds": ",".join(map(str, bounds)), "Cache-Control": "public, max-age=86400",
                              "Access-Control-Expose-Headers": "X-Bounds"})

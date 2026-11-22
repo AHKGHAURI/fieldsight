@@ -58,6 +58,10 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
           <div className="foot-row">
             <button className={`chip ${settings.bigText ? 'on' : ''}`} aria-pressed={settings.bigText}
                     onClick={() => setSettings((s) => ({ ...s, bigText: !s.bigText }))}>A+ {t('bigText', lang)}</button>
+            <button className={`chip ${settings.colorSafe ? 'on' : ''}`} aria-pressed={!!settings.colorSafe}
+                    onClick={() => setSettings((s) => ({ ...s, colorSafe: !s.colorSafe }))}>
+              <Icon name="eye" size={14} /> {t('colorSafe', lang)}
+            </button>
             <HealthPill lang={lang} />
           </div>
 

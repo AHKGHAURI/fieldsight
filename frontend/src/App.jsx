@@ -113,7 +113,8 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const acres = field.polygon ? m2ToAcres(polygonAreaM2(field.polygon)) : 0
   const overlayInfo = result?.zones?.overlay
   const overlay = view === 'dashboard' && overlayInfo && layer !== 'off'
-    ? { url: imageUrl(layer === 'zones' ? overlayInfo.zones_url : overlayInfo.ndvi_url), bounds: overlayInfo.bounds }
+    ? { url: imageUrl(layer === 'zones' ? overlayInfo.zones_url : overlayInfo.ndvi_url, settings.colorSafe ? 'colorblind' : 'standard'),
+        bounds: overlayInfo.bounds }
     : null
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
@@ -235,11 +236,27 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                 </div>
               )}
               {layer === 'ndvi' && overlayInfo && (
-                <div className="legend" dir="ltr"><span>0</span><span className="ramp" /><span>0.8+</span></div>
+                // the colour scale in words, with this field's typical greenness marked on it (scale ends at 0.8)
+                <div className={`legend ${lang === 'ur' ? 'urdu' : ''} ${settings.colorSafe ? 'cb' : ''}`}>
+                  <div className="ramp-wrap">
+                    <span className="ramp" />
+                    {result.zones?.ndvi_median != null && (
+                      <span className="ramp-mark" style={{ insetInlineStart: `${Math.max(0, Math.min(100, (result.zones.ndvi_median / 0.8) * 100))}%` }}>
+                        <span>{t('yourField', lang)}</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="ramp-ends"><span>{t('legendLow', lang)}</span><span>{t('legendHigh', lang)}</span></div>
+                </div>
               )}
               {layer === 'zones' && overlayInfo && (
-                <div className="legend zones" dir="ltr">
-                  <span className="sw weak" /> weaker <span className="sw normal" /> normal <span className="sw strong" /> stronger
+                <div className={`legend ${lang === 'ur' ? 'urdu' : ''} ${settings.colorSafe ? 'cb' : ''}`}>
+                  <div className="zone-keys">
+                    <span><span className="sw weak" /> {t('zoneWeak', lang)}</span>
+                    <span><span className="sw normal" /> {t('zoneNormal', lang)}</span>
+                    <span><span className="sw strong" /> {t('zoneStrong', lang)}</span>
+                  </div>
+                  <p className="small muted">{t('zoneNote', lang)}</p>
                 </div>
               )}
 
