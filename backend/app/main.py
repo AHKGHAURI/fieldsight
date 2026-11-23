@@ -88,7 +88,7 @@ async def log_requests(request, call_next):
 
 analysis_slots = threading.BoundedSemaphore(max(1, config.MAX_CONCURRENT_ANALYSES))
 daily_cache = DailyCache(config.CACHE_DIR)
-RESULT_VERSION = "4"  # 3: ask for last irrigation when unknown; 4: ignore NDVI drops right after sowing
+RESULT_VERSION = "5"  # 4: ignore NDVI drops right after sowing; 5: zones leave out the field-edge pixels
 scene_cache = SceneCache(config.CACHE_DIR)
 advice_cache = AdviceCache(config.CACHE_DIR, ttl_s=24 * 3600)
 MAX_SEASON_AGE_DAYS = 400

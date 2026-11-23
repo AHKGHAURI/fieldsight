@@ -234,6 +234,16 @@ Resume point: read the latest entry, then "Next steps".
   strings, no Latin letters; Urdu replay screen checked in the browser.
 - Tests: 171 pass. First real replay ~9 s; cached ~1–2 s.
 
+## 2026-11-24 — Edge-pixel trimming for zones (same branch, local only)
+- `zones.interior_mask`: pixels with any of their 8 neighbours outside the field or cloud-masked are left out of
+  zones (the zones map leaves them uncoloured). Under 20 inner pixels → zones not reported (`n_inner_pixels`).
+  `n_pixels` stays the whole field (confidence). `RESULT_VERSION` 5.
+- Same-image comparison on 3 real outlines: edge pixels are contaminated (wheat field edge median 0.33 vs 0.63
+  inside); sugarcane sample weak share 5.6 % → 0 %. Wheat field (36.7 %) and old test square (41.5 %) still
+  flagged: their outlines span more than one plot. Correction to the judge review: the 41 % "weak patch" was the
+  multi-plot outline, not edge pixels.
+- Tests: 174 pass (road-like edge ring not a weak patch, cloud-hole rim trimmed, small field → no zones).
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

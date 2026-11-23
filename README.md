@@ -85,6 +85,8 @@ See [docs/validation.md](docs/validation.md) for details and for what is **not**
 
 ## Limits (honest)
 - Sentinel-2 pixels are 10 m: fields under about 2 acres have few pixels, and many Punjab plots are about 1 acre.
+  Zones leave out the outer 10 m ring (it mixes in roads and neighbours); if too few inner pixels remain, the app
+  reports no zones instead of guessing. An outline drawn across two plots still shows the other plot as "weak".
 - Crop factors and soil water capacity are textbook FAO-56 values, not yet calibrated locally; no farmer field trial yet.
 - Canal turns (warabandi) are not modelled yet.
 - The daily reminder fires while the app is open (or the next time it is opened); no server push yet.
