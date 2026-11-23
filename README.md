@@ -24,7 +24,9 @@ every field, and most advisory apps are in English or need typing.
    is checked against the facts; if anything does not match, hand-written templates are used. The advice is then
    **read aloud** in Urdu.
 6. "I irrigated", a daily reminder and a day-by-day **field diary** keep the advice accurate over the season.
-7. **Season Replay** runs a whole season again, day by day with the weather that actually happened, and compares
+7. Each field's dashboard shows **water saved this season so far** (following the app vs the crop's usual habit):
+   irrigations, m³, tubewell hours, and rupees if the farmer enters their own cost per pumping hour.
+8. **Season Replay** runs a whole season again, day by day with the weather that actually happened, and compares
    the app's advice with watering on a fixed habit.
 
 ## Season Replay: proof, not a promise

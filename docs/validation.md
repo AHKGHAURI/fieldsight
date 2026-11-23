@@ -18,6 +18,7 @@ We only list checks we actually ran. Source: [PROGRESS.md](../PROGRESS.md) (date
 | Water balance | Tests: hot dry week, 20 mm rain resets/reduces depletion, irrigation logged today refills today | All pass |
 | Season Replay | Real wheat field, season Dec 2025–Apr 2026, observed weather; tests for the simulation, rain, stress days, no future images | App 3 irrigations vs 21-day habit 6; 0 vs 6 stress days; 36 vs 217 mm lost |
 | False early-season warning | Replay flagged "crop health falling" on 5–10 Dec: the previous crop being cleared | Rule fixed: NDVI drops in the first growth stage are ignored (live advice and replay) |
+| Water saved card | Sugarcane sample, sowing to today, observed weather, 14-day habit | 14 vs 19 irrigations; 3,396 m³; ~33 tubewell hours (1-cusec assumption, 102 m³/h). Rupees only from the farmer's own cost per hour; no price is assumed |
 | Field-edge pixels | Same 20 Nov 2026 image, zones with and without a 1-pixel (10 m) edge ring, 3 real outlines | Edge pixels are contaminated (wheat field: edge median NDVI 0.33 vs 0.63 inside). Sugarcane sample: weak share 5.6 % → 0 % (only edge pixels were "weak"). Wheat field 40.9 % → 36.7 % and old test square 41.1 % → 41.5 %: those outlines span more than one plot, so the difference is real, not an edge effect |
 | Unknown irrigation history | Real sample field, no irrigation logged | Asks "When did you last irrigate?" (low confidence) instead of a false "irrigate today"; after answering → "not this week", high confidence |
 

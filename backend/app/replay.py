@@ -72,12 +72,14 @@ def replay_season(polygon: dict, crop: str, sowing: date, soil: str, end: date,
     weeks = _weekly(series, crop, sowing, end, app, fixed)
     return {
         "crop": crop, "sowing_date": sowing.isoformat(), "end_date": end.isoformat(), "days": days,
-        "settings": {"every_days": every_days, "depth_mm": depth_mm},
+        "settings": {"every_days": every_days, "depth_mm": depth_mm, "pump_m3_per_hour": config.PUMP_M3_PER_HOUR},
         "area_m2": round(area),
         "summary": {
             "app_irrigations": app["n_irrigations"], "fixed_irrigations": fixed["n_irrigations"],
             "app_water_mm": app["water_mm"], "fixed_water_mm": fixed["water_mm"],
             "saved_mm": round(saved_mm, 1), "saved_m3": round(saved_mm / 1000 * area),
+            "saved_irrigations": fixed["n_irrigations"] - app["n_irrigations"],
+            "saved_pump_hours": round(saved_mm / 1000 * area / config.PUMP_M3_PER_HOUR, 1),
             "app_stress_days": app["stress_days"], "fixed_stress_days": fixed["stress_days"],
             "app_lost_mm": app["lost_mm"], "fixed_lost_mm": fixed["lost_mm"],
             "rain_mm": round(sum(r["rain"] for r in weather), 1),

@@ -5,6 +5,7 @@ import {
 import { replaySeason } from '../lib/api'
 import { CROP_NAMES, shortDate, t } from '../lib/i18n'
 import Icon from './Icon'
+import { SavedValue } from './WaterSaved'
 
 const C = { app: '#c0392b', habit: '#8a948d', rain: '#3b82c4', raw: '#c98a00', ndvi: '#1f6b3a', warn: '#c0392b' }
 const STAGE = { initial: 'stageInitial', development: 'stageDevelopment', 'mid-season': 'stageMid', 'late-season': 'stageLate' }
@@ -85,7 +86,7 @@ function HealthChart({ data, lang }) {
  * Season Replay: the season again, day by day with real weather. What the app would have advised vs a fixed
  * habit (irrigate every N days). field needs polygon, crop, sowingDate.
  */
-export default function SeasonReplay({ field, endDate, lang, onBack }) {
+export default function SeasonReplay({ field, endDate, lang, onBack, pumpCost, setPumpCost }) {
   const [every, setEvery] = useState(null) // null = crop's typical interval (server default)
   const [depth, setDepth] = useState(75)
   // Slider positions update at once; the replay is re-run only after the finger stops (no request per tick)
@@ -148,6 +149,7 @@ export default function SeasonReplay({ field, endDate, lang, onBack }) {
               </p>
             )}
             {s.saved_mm > 0 && <p className="muted small">{t('replayWaterLabel', lang)}</p>}
+            {s.saved_mm > 0 && <SavedValue summary={s} settings={data.settings} pumpCost={pumpCost} setPumpCost={setPumpCost} lang={lang} />}
           </section>
 
           <div className="replay-stats">
@@ -211,6 +213,7 @@ export default function SeasonReplay({ field, endDate, lang, onBack }) {
               <li>{t('replayHow2', lang, { every: data.settings.every_days, depth })}</li>
               <li>{t('replayHow3', lang)}</li>
               <li>{t('replayHow4', lang)}</li>
+              <li>{t('replayHow5', lang, { q: data.settings.pump_m3_per_hour })}</li>
             </ul>
           </details>
         </>

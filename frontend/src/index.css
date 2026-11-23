@@ -325,3 +325,14 @@ button { font: inherit; color: inherit; }
 .replay-weeks li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .replay-limits summary { cursor: pointer; font-weight: 700; color: var(--muted); }
 .replay-limits ul { font-size: 0.85rem; color: var(--muted); padding-inline-start: 18px; }
+
+/* Water saved card */
+.saved-card { padding: 12px 14px; border-radius: 16px; background: var(--soft); display: flex; flex-direction: column; gap: 6px; }
+.saved-card.win { background: var(--green-bg); }
+.saved-card h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; }
+.saved-card p { margin: 0; line-height: 1.5; }
+.saved-big { font-size: 1.4rem; color: var(--ok); }
+.saved-value { display: flex; flex-direction: column; gap: 6px; }
+.saved-value p { margin: 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pump-cost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-weight: 700; }
+.pump-cost input { width: 110px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }

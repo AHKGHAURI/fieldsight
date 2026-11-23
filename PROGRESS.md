@@ -244,6 +244,15 @@ Resume point: read the latest entry, then "Next steps".
   multi-plot outline, not edge pixels.
 - Tests: 174 pass (road-like edge ring not a weak patch, cloud-hole rim trimmed, small field → no zones).
 
+## 2026-11-24 — Water-saved metric (same branch, local only)
+- Replay summary adds `saved_irrigations` and `saved_pump_hours` (`PUMP_M3_PER_HOUR`, default 102 = 1 cusec).
+  `RESULT_VERSION` 6.
+- Dashboard card "Water saved this season" (season-so-far replay): irrigations app vs habit, m³, tubewell hours;
+  rupees only if the farmer enters their cost per pumping hour (kept in this phone's settings). Same figures on the
+  Season Replay screen. Live samples also warm their season-so-far replay (card 9.4 s → 1.5 s).
+- Sugarcane sample: 14 vs 19 irrigations, 3,396 m³, ~33 pump hours. Urdu card checked: no Latin letters (208 strings).
+- Tests: 174 pass.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

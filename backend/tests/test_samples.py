@@ -27,10 +27,13 @@ def test_samples_endpoint_lists_them():
 def test_warm_loop_analyses_each_sample_once_then_stops():
     seen, stop = [], threading.Event()
 
+    # live samples: analysis + season-so-far replay; replay samples: their past-season replay
+    expected = [c for s in samples.SAMPLES for c in ([s["crop"]] if s.get("replay") else [s["crop"], s["crop"]])]
+
     def fake_run(req):
         seen.append(req.crop)
-        if len(seen) == len(samples.SAMPLES):
+        if len(seen) == len(expected):
             stop.set()
 
     samples.warm_loop(fake_run, fake_run, stop)
-    assert seen == [s["crop"] for s in samples.SAMPLES]
+    assert seen == expected

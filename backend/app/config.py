@@ -63,6 +63,9 @@ CACHE_DIR = Path(os.getenv("CACHE_DIR", BACKEND_DIR / "cache"))
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BACKEND_DIR.parent / "frontend" / "dist"))
 # Delete old cache entries at start-up and then daily (see cache.prune); "false" to manage it yourself
 CACHE_PRUNE = os.getenv("CACHE_PRUNE", "true").strip().lower() in ("1", "true", "yes")
+# Season Replay / water saved: what one hour of tubewell pumping delivers. 1 cusec (28.3 L/s) = 102 m3/h,
+# a common size in Punjab. Only used to translate saved water into pumping hours (stated in the app).
+PUMP_M3_PER_HOUR = float(os.getenv("PUMP_M3_PER_HOUR", "102"))
 # Analyse the sample fields at start-up and every few hours so "Try a sample field" is instant
 WARM_SAMPLES = os.getenv("WARM_SAMPLES", "true").strip().lower() in ("1", "true", "yes")
 # Accounts and saved fields (SQLite). Not a cache: back this file up; never delete it to "clear cache".

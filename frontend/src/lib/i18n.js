@@ -239,6 +239,36 @@ const T = {
     roman_ur: 'Fasal aur mitti ke adaad kitabi hain, maqami tor par abhi jaanche nahin gaye.',
     en: 'Crop and soil values are textbook (FAO-56), not yet calibrated locally.',
   },
+  replayHow5: {
+    ur: 'گھنٹے اس اندازے پر ہیں کہ ایک کیوسک ٹیوب ویل ایک گھنٹے میں {q} مکعب میٹر پانی دیتا ہے۔ روپے صرف آپ کی بتائی ہوئی قیمت سے بنتے ہیں۔',
+    roman_ur: 'Ghantay is andazay par hain ke aik cusec tube well aik ghantay mein {q} cubic meter pani deta hai. Rupay sirf aap ki batai hui qeemat se bantay hain.',
+    en: 'Hours assume a 1-cusec tubewell, which delivers about {q} m³ per hour. Rupees use only the cost you enter.',
+  },
+  // Water saved card (dashboard)
+  savedTitle: { ur: 'اس موسم میں پانی کی بچت', roman_ur: 'Is mausam mein pani ki bachat', en: 'Water saved this season' },
+  savedLoading: { ur: 'اس موسم کا حساب ہو رہا ہے…', roman_ur: 'Is mausam ka hisaab ho raha hai…', en: 'Working out this season so far…' },
+  savedSoFar: {
+    ur: 'بوائی سے اب تک: ایپ کے مطابق {app} بار پانی، ہر {every} دن کی عادت سے {habit} بار۔ یعنی {n} پانی کم۔',
+    roman_ur: 'Buwai se ab tak: app ke mutabiq {app} baar pani, har {every} din ki aadat se {habit} baar. Yaani {n} pani kam.',
+    en: 'Since sowing: following the app, {app} irrigations; watering every {every} days, {habit}. That is {n} fewer.',
+  },
+  savedStress: {
+    ur: 'بوائی سے اب تک پانی برابر لگا، مگر ہر {every} دن کی عادت سے فصل کو {d} دن پانی کی کمی رہتی۔',
+    roman_ur: 'Buwai se ab tak pani barabar laga, magar har {every} din ki aadat se fasal ko {d} din pani ki kami rehti.',
+    en: 'Since sowing the water used is the same, but watering every {every} days would have left the crop short of water on {d} days.',
+  },
+  savedSame: {
+    ur: 'بوائی سے اب تک ایپ کے مطابق {app} بار پانی، ہر {every} دن کی عادت جتنا۔ ابھی کوئی بچت نہیں۔',
+    roman_ur: 'Buwai se ab tak app ke mutabiq {app} baar pani, har {every} din ki aadat jitna. Abhi koi bachat nahin.',
+    en: 'Since sowing: {app} irrigations following the app, the same as watering every {every} days. No saving yet.',
+  },
+  savedHours: {
+    ur: 'تقریباً {h} گھنٹے ٹیوب ویل کم چلانا پڑتا (ایک کیوسک، {q} مکعب میٹر فی گھنٹہ)',
+    roman_ur: 'Taqreeban {h} ghantay tube well kam chalana parta (aik cusec, {q} cubic meter fi ghanta)',
+    en: 'About {h} fewer tubewell hours (1 cusec, {q} m³ per hour)',
+  },
+  savedRupees: { ur: 'تقریباً {r} روپے کی بچت', roman_ur: 'Taqreeban {r} rupay ki bachat', en: 'about Rs {r} saved' },
+  pumpCostLabel: { ur: 'ٹیوب ویل ایک گھنٹہ چلانے کا خرچ (روپے)', roman_ur: 'Tube well aik ghanta chalane ka kharch (rupay)', en: 'Your tubewell cost per hour (Rs)' },
   stageInitial: { ur: 'ابتدائی', roman_ur: 'Ibtidai', en: 'Early' },
   stageDevelopment: { ur: 'بڑھوتری', roman_ur: 'Barhotri', en: 'Growing' },
   stageMid: { ur: 'بھرپور', roman_ur: 'Bharpoor', en: 'Full growth' },

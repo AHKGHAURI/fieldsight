@@ -34,6 +34,12 @@ def as_replay_request(sample: dict) -> dict:
             "soil": sample["soil"], "end_date": sample["replay"]["endDate"]}
 
 
+def as_season_so_far_request(sample: dict) -> dict:
+    """The body the dashboard's water-saved card sends: sowing to today, default habit and depth."""
+    return {"polygon": sample["polygon"], "crop": sample["crop"], "sowing_date": sample["sowingDate"],
+            "soil": sample["soil"]}
+
+
 def warm_loop(analyze, replay, stop: threading.Event) -> None:
     """Analyse (or replay) every sample now and then every WARM_EVERY_S, until the server stops."""
     from .schemas import AnalyzeRequest, ReplayRequest
@@ -47,6 +53,8 @@ def warm_loop(analyze, replay, stop: threading.Event) -> None:
                     replay(ReplayRequest(**as_replay_request(s)))
                 else:
                     analyze(AnalyzeRequest(**as_request(s)))
+                    # The dashboard's "water saved this season" card (a replay from sowing to today)
+                    replay(ReplayRequest(**as_season_so_far_request(s)))
                 log.info("sample %s warm", s["id"])
             except Exception:  # a failed warm-up must never affect the server
                 log.exception("warming sample %s failed", s["id"])

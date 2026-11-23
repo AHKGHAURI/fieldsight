@@ -71,6 +71,9 @@ def test_replay_summary_and_weeks(fakes):
     assert r["days"] == 100 and len(r["daily"]) == 100
     assert s["fixed_irrigations"] == 9 and s["app_irrigations"] < s["fixed_irrigations"]
     assert s["saved_mm"] == s["fixed_water_mm"] - s["app_water_mm"] and s["saved_m3"] > 0
+    assert s["saved_irrigations"] == s["fixed_irrigations"] - s["app_irrigations"]
+    # 1 cusec tubewell = 102 m3 per hour
+    assert s["saved_pump_hours"] == pytest.approx(s["saved_m3"] / r["settings"]["pump_m3_per_hour"], abs=0.1)
     assert len(r["weeks"]) == 15
     # The 0.70 -> 0.55 drop (scene 6, day 70) is warned in the week it was seen, not before
     warned = [w for w in r["weeks"] if w["vigour_falling"]]

@@ -14,6 +14,7 @@ import { getSession, logOut } from './lib/auth'
 import { CROP_NAMES, LANGS, t } from './lib/i18n'
 import FieldDiary from './components/FieldDiary'
 import SeasonReplay from './components/SeasonReplay'
+import WaterSavedCard from './components/WaterSaved'
 import { addEntry, makeEntry } from './lib/diary'
 import { addIrrigation } from './lib/irrigation'
 import { DEFAULT_REMINDER, fieldsToCheck, maybeRemind, registerWorker } from './lib/reminder'
@@ -63,6 +64,8 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const today = todayIso()
 
   const onDrawn = useCallback((polygon) => setField((f) => ({ ...f, polygon })), [])
+  // The farmer's own cost of one tubewell hour (Rs), to turn saved water into money; kept in this phone's settings
+  const setPumpCost = (v) => setSettings((st) => ({ ...st, pumpCost: v }))
 
   // Daily reminder: check every minute (and when the app comes back into view) whether it is due
   const reminder = settings.reminder ?? DEFAULT_REMINDER
@@ -226,6 +229,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           <aside className="float-panel" dir={langDir}>
             {view === 'replay' && (
               <SeasonReplay field={field} endDate={replayEnd} lang={lang}
+                            pumpCost={settings.pumpCost ?? 0} setPumpCost={setPumpCost}
                             onBack={() => (result ? setView('dashboard') : newField())} />
             )}
 
@@ -302,11 +306,8 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                           onIrrigated={onIrrigated} irrigatedToday={irrigatedToday}
                           sowingDate={field.sowingDate} onLastIrrigation={onLastIrrigation} />
               {note && <p className="ok small">{note}</p>}
-              {field.crop && field.sowingDate && (
-                <button className="btn replay-btn" onClick={() => { setReplayEnd(null); setView('replay') }}>
-                  <Icon name="chart" size={18} /> {t('replayButton', lang)}
-                </button>
-              )}
+              <WaterSavedCard field={field} lang={lang} pumpCost={settings.pumpCost ?? 0} setPumpCost={setPumpCost}
+                              onOpenReplay={() => { setReplayEnd(null); setView('replay') }} />
               {busy && <p className="muted small">{t('analyzing', lang)}</p>}
               {error && <p className="error">{error}</p>}
 
