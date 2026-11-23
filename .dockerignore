@@ -1,0 +1,13 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+backend/cache
+backend/storage
+**/*.sqlite3
+.env
+**/.env
+.git
+.claude
+docs

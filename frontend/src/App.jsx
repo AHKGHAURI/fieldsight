@@ -8,11 +8,25 @@ import Icon from './components/Icon'
 import MyFields from './components/MyFields'
 import StatusCard from './components/StatusCard'
 import Sidebar from './components/Sidebar'
-import { analyze, getAdvice, imageUrl } from './lib/api'
+import { analyze, getAdvice, getSamples, imageUrl } from './lib/api'
 import { m2ToAcres, polygonAreaM2 } from './lib/geo'
 import { getSession, logOut } from './lib/auth'
 import { CROP_NAMES, LANGS, t } from './lib/i18n'
+import FieldDiary from './components/FieldDiary'
+import { addEntry, makeEntry } from './lib/diary'
+import { addIrrigation } from './lib/irrigation'
+import { DEFAULT_REMINDER, fieldsToCheck, maybeRemind, registerWorker } from './lib/reminder'
 import { loadFields, loadSettings, newId, removeField, saveSettings, todayIso, upsertField } from './lib/storage'
+import { syncFields } from './lib/sync'
+
+// Tapping the daily reminder opens the app at /?view=fields
+function initialView() {
+  try {
+    const v = new URLSearchParams(window.location.search).get('view')
+    if (v === 'fields') { window.history.replaceState(null, '', window.location.pathname); return 'fields' }
+  } catch { /* ignore */ }
+  return 'home'
+}
 
 const MIN_ACRES = 2
 
@@ -21,7 +35,17 @@ const emptyField = () => ({ id: newId(), name: '', polygon: null, crop: '', sowi
 function Workspace({ session, settings, setSettings, onLogout }) {
   const userId = session.id
   const [fields, setFields] = useState(() => loadFields(userId))
-  const [view, setView] = useState('home') // home | fields | dashboard | about
+  // Signed in: bring in fields saved on other phones (on open, and whenever the app comes back into view)
+  useEffect(() => {
+    if (session.guest) return undefined
+    let alive = true
+    const sync = () => syncFields(session).then((list) => { if (alive && list) setFields(list) })
+    const onVisible = () => { if (document.visibilityState === 'visible') sync() }
+    sync()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { alive = false; document.removeEventListener('visibilitychange', onVisible) }
+  }, [session])
+  const [view, setView] = useState(initialView) // home | fields | dashboard | about
   const [menuOpen, setMenuOpen] = useState(false)
   const [field, setField] = useState(emptyField)
   const [result, setResult] = useState(null)
@@ -38,6 +62,52 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
   const onDrawn = useCallback((polygon) => setField((f) => ({ ...f, polygon })), [])
 
+  // Daily reminder: check every minute (and when the app comes back into view) whether it is due
+  const reminder = settings.reminder ?? DEFAULT_REMINDER
+  const remindRef = useRef(null)
+  useEffect(() => {
+    remindRef.current = () => maybeRemind({ reminder, fields, userId, today: todayIso(), lang })
+  })
+  useEffect(() => {
+    if (!reminder.on) return undefined
+    const check = () => remindRef.current?.()
+    const onVisible = () => { if (document.visibilityState === 'visible') check() }
+    check()
+    const timer = setInterval(check, 60_000)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [reminder.on, reminder.time])
+  // Tapping the notification while the app is already open: jump to My fields
+  useEffect(() => {
+    registerWorker()
+    const sw = navigator.serviceWorker
+    if (!sw) return undefined
+    const onMsg = (e) => { if (e.data?.type === 'open-fields') { setMenuOpen(false); setView('fields') } }
+    sw.addEventListener('message', onMsg)
+    return () => sw.removeEventListener('message', onMsg)
+  }, [])
+  const pending = fieldsToCheck(fields, today)
+
+  // "Try a sample field": a real field the server keeps analysed, so first-time users (and judges) see results at once
+  const [samples, setSamples] = useState([])
+  useEffect(() => { getSamples().then(setSamples).catch(() => setSamples([])) }, [])
+  const openSample = (s) => {
+    const id = `sample-${s.id}`
+    const saved = fields.find((f) => f.id === id)
+    openField(saved ?? { id, name: s.name[lang] ?? s.name.en, polygon: s.polygon, crop: s.crop, sowingDate: s.sowingDate,
+                         soil: s.soil, irrigations: s.irrigations, sample: true })
+  }
+  const sampleButtons = samples.length > 0 && (
+    <div className="sample-try">
+      <span className="muted small">{t('orTrySample', lang)}</span>
+      {samples.map((s) => (
+        <button key={s.id} className="btn" onClick={() => openSample(s)} disabled={busy}>
+          <Icon name="satellite" size={18} /> {s.name[lang] ?? s.name.en}
+        </button>
+      ))}
+    </div>
+  )
+
   const run = async (f) => {
     const id = ++runId.current
     setBusy(true)
@@ -49,7 +119,11 @@ function Workspace({ session, settings, setSettings, onLogout }) {
       setResult(res)
       setAdvice(res.advice)
       setView('dashboard')
-      setFields((list) => upsertField(list, { ...f, name: f.name || `Field ${list.length + 1}`, lastStatus: res.status }, userId))
+      // Save today's diary entry with the field; show it on this dashboard right away
+      const day = todayIso()
+      const record = { lastStatus: res.status, lastChecked: day, history: addEntry(f.history, makeEntry(res.facts, f, day)) }
+      setField((cur) => (cur.id === f.id ? { ...cur, ...record } : cur))
+      setFields((list) => upsertField(list, { ...f, ...record, name: f.name || `Field ${list.length + 1}` }, userId))
       if (res.llm_available) {
         setImproving(true)
         getAdvice(res.facts)
@@ -58,7 +132,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           .finally(() => { if (id === runId.current) setImproving(false) })
       }
     } catch (e) {
-      if (id === runId.current) setError(`${t('error', lang)}: ${e.message}`)
+      if (id === runId.current) setError(lang === 'en' ? `${t('error', lang)}: ${e.message}` : t('errorTryAgain', lang))
     } finally {
       if (id === runId.current) setBusy(false)
     }
@@ -93,6 +167,13 @@ function Workspace({ session, settings, setSettings, onLogout }) {
     setField(updated)
     setNote(t('irrigatedSaved', lang))
     setTimeout(() => setNote(''), 4000)
+    run(updated)
+  }
+
+  // Answer to "when did you last irrigate?" on the status card: log it and refresh the advice
+  const onLastIrrigation = (day) => {
+    const updated = addIrrigation(field, day)
+    setField(updated)
     run(updated)
   }
 
@@ -131,15 +212,29 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           </div>
 
           <aside className="float-panel" dir={langDir}>
-            {view === 'about' && <About onBack={() => setView(result ? 'dashboard' : 'home')} />}
+            {view === 'about' && <About lang={lang} onBack={() => setView(result ? 'dashboard' : 'home')} />}
 
             {view === 'fields' && (
               <>
                 <h2>{t('myFields', lang)}</h2>
                 {busy && <p className="muted small">{t('analyzing', lang)}</p>}
                 {error && <p className="error">{error}</p>}
-                <MyFields fields={fields} lang={lang} onOpen={openField} onAdd={newField}
+                {fields.length > 0 && (
+                  <div className={`today-check ${pending.length ? '' : 'all-done'}`} role="status">
+                    <Icon name={pending.length ? 'bell' : 'check'} size={20} />
+                    <span className={lang === 'ur' ? 'urdu' : ''}>
+                      {pending.length
+                        ? t(pending.length === 1 ? 'remindBody1' : 'remindBody', lang, { n: pending.length })
+                        : t('allChecked', lang)}
+                    </span>
+                    {pending.length > 0 && !busy && (
+                      <button className="btn-primary small-btn" onClick={() => openField(pending[0])}>{t('checkNext', lang)}</button>
+                    )}
+                  </div>
+                )}
+                <MyFields fields={fields} lang={lang} today={today} onOpen={openField} onAdd={newField}
                           onDelete={(id) => setFields((list) => removeField(list, id, userId))} />
+                {fields.length === 0 && sampleButtons}
               </>
             )}
 
@@ -154,6 +249,8 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                   <>
                     <p className={lang === 'ur' ? 'urdu' : ''}>{t('drawHelp', lang)}</p>
                     <button className="btn" onClick={locate}><Icon name="pin" size={18} /> {t('useLocation', lang)}</button>
+                    {sampleButtons}
+                    {busy && <p className="muted small">{t('analyzing', lang)}</p>}
                   </>
                 ) : (
                   <>
@@ -185,7 +282,8 @@ function Workspace({ session, settings, setSettings, onLogout }) {
               </div>
               <StatusCard key={`${lang}|${advice[lang].text}`}
                           result={result} advice={advice} lang={lang} improving={improving}
-                          onIrrigated={onIrrigated} irrigatedToday={irrigatedToday} />
+                          onIrrigated={onIrrigated} irrigatedToday={irrigatedToday}
+                          sowingDate={field.sowingDate} onLastIrrigation={onLastIrrigation} />
               {note && <p className="ok small">{note}</p>}
               {busy && <p className="muted small">{t('analyzing', lang)}</p>}
               {error && <p className="error">{error}</p>}
@@ -203,7 +301,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
               )}
               {layer === 'zones' && overlayInfo && (
                 <div className="legend zones" dir="ltr">
-                  <span className="sw weak" /> weaker <span className="sw normal" /> normal <span className="sw strong" /> stronger
+                  <span className="sw weak" /> {t('zoneWeak', lang)} <span className="sw normal" /> {t('zoneNormal', lang)} <span className="sw strong" /> {t('zoneStrong', lang)}
                 </div>
               )}
 
@@ -212,8 +310,9 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                 {result.water_balance && <WaterChart balance={result.water_balance} lang={lang} today={today} />}
                 {result.weather && <WeatherStrip weather={result.weather} lang={lang} />}
               </div>
-              {result.notes?.length > 0 && (
-                <ul className="notes" dir="ltr">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+              <FieldDiary field={field} lang={lang} today={today} />
+              {result.note_codes?.length > 0 && (
+                <ul className="notes">{result.note_codes.map((n) => <li key={n.code}>{t(`note_${n.code}`, lang, n)}</li>)}</ul>
               )}
             </>
           )}

@@ -29,3 +29,22 @@ def test_failing_http_check_reports_down(monkeypatch):
         raise ConnectionError("no network")
     monkeypatch.setattr(health.httpx, "get", boom)
     assert health.check_weather() == {"status": "down", "error": "ConnectionError"}
+
+
+def test_health_answer_is_reused_for_a_minute(monkeypatch):
+    calls = []
+    monkeypatch.setattr(health, "CHECKS", {"satellite": lambda: calls.append(1) or {"status": "ok"},
+                                           "weather": _fake("ok")})
+    health.cached_checks(now=100.0)
+    health.cached_checks(now=130.0)          # within the minute: no new outside calls
+    assert len(calls) == 1
+    health.cached_checks(now=170.0)          # later: checked again
+    assert len(calls) == 2
+
+
+def test_live_answers_without_contacting_anything(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("must not call out")
+    monkeypatch.setattr(health.httpx, "get", boom)
+    r = TestClient(app).get("/api/live")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}

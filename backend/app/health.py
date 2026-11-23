@@ -1,4 +1,5 @@
 """Provider health checks for GET /api/health."""
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -50,3 +51,27 @@ def run_checks(checks: dict | None = None) -> dict:
     # Core = data sources the analysis cannot work without
     core_ok = all(providers[k]["status"] == "ok" for k in ("satellite", "weather") if k in providers)
     return {"status": "ok" if core_ok else "degraded", "providers": providers}
+
+
+# The full check contacts the satellite catalogue and the weather service (about 2 s), and the app,
+# monitors and the warning bar may call it often: reuse the answer for HEALTH_CACHE_S seconds.
+_cache_lock = threading.Lock()
+_cached: tuple[float, dict] | None = None
+
+
+def cached_checks(now: float | None = None) -> dict:
+    global _cached
+    now = time.monotonic() if now is None else now
+    with _cache_lock:
+        if _cached and now - _cached[0] < config.HEALTH_CACHE_S:
+            return _cached[1]
+    result = run_checks()
+    with _cache_lock:
+        _cached = (now, result)
+    return result
+
+
+def clear_cache() -> None:
+    global _cached
+    with _cache_lock:
+        _cached = None

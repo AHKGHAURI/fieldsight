@@ -1,4 +1,5 @@
 import { CROP_NAMES, SOIL_NAMES, t } from '../lib/i18n'
+import { formIrrigation, setFormIrrigation } from '../lib/irrigation'
 import { todayIso } from '../lib/storage'
 
 /** Crop, sowing date and soil for the drawn field. Sowing date may be approximate. */
@@ -21,6 +22,12 @@ export default function FieldForm({ field, onChange, onSubmit, lang, busy }) {
         <span>{t('sowingDate', lang)}</span>
         <input type="date" value={field.sowingDate ?? ''} max={todayIso()} onChange={set('sowingDate')} />
         <small className="muted">{t('approxOk', lang)}</small>
+      </label>
+      <label>
+        <span>{t('lastIrrigation', lang)}</span>
+        <input type="date" value={formIrrigation(field)} min={field.sowingDate || undefined} max={todayIso()}
+               onChange={(e) => onChange(setFormIrrigation(field, e.target.value))} />
+        <small className="muted">{t('lastIrrigationHelp', lang)}</small>
       </label>
       <label>
         <span>{t('soil', lang)}</span>

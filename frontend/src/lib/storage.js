@@ -26,17 +26,24 @@ const fieldsKey = (userId) => (!userId || userId === 'guest' ? FIELDS_KEY : `${F
 export const loadFields = (userId) => read(fieldsKey(userId), [])
 export const saveFields = (fields, userId) => write(fieldsKey(userId), fields)
 
+// Signed-in users' changes are also sent to the server (lib/sync.js registers this); guests stay local
+let onFieldChange = null
+export const setFieldChangeHandler = (fn) => { onFieldChange = fn }
+
 /** Insert or update a field by id; returns the new list. */
 export function upsertField(fields, field, userId) {
   const rest = fields.filter((f) => f.id !== field.id)
-  const next = [{ ...field, updatedAt: new Date().toISOString() }, ...rest]
+  const saved = { ...field, updatedAt: new Date().toISOString() }
+  const next = [saved, ...rest]
   saveFields(next, userId)
+  onFieldChange?.('save', saved, userId)
   return next
 }
 
 export function removeField(fields, id, userId) {
   const next = fields.filter((f) => f.id !== id)
   saveFields(next, userId)
+  onFieldChange?.('delete', { id }, userId)
   return next
 }
 

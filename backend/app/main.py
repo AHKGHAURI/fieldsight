@@ -1,16 +1,19 @@
 """Fasal Nigehbaan API entry point. Run: uvicorn app.main:app --reload (from backend/)."""
 import hashlib
 import logging
+import time
+import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from datetime import date, timedelta
 
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config
-from .cache import AdviceCache, DailyCache, SceneCache
+from . import accounts, config, samples
+from .cache import AdviceCache, DailyCache, SceneCache, prune
 from .clock import today_pk
 from .advisor import build_all
 from .llm import build_advice_llm
@@ -19,11 +22,11 @@ from .overlay import render_png, to_lonlat
 from .rules import evaluate
 from .zones import analyze_zones
 from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize_polygon
-from .health import run_checks
+from .health import cached_checks
 from .ratelimit import limit
 from .signing import sign_advice, verify
 from .satellite import SatelliteError, ndvi_series
-from .schemas import AdviceRequest, AnalyzeRequest, TTSRequest
+from .schemas import AdviceRequest, AnalyzeRequest, LogInRequest, ResetRequest, SignUpRequest, TTSRequest
 from .tts import TTSError, synthesize
 from .tts import available as tts_available
 from .water import weather_and_balance
@@ -33,7 +36,32 @@ from .weather import WeatherError
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger(__name__)
 
+def _housekeeping(stop: threading.Event) -> None:
+    """Prune the cache now and then once a day, until the server stops."""
+    while True:
+        try:
+            removed = prune(config.CACHE_DIR)
+            if removed:
+                log.info("cache cleanup removed %s", removed)
+        except Exception:  # never let cleanup take the server down
+            log.exception("cache cleanup failed")
+        if stop.wait(24 * 3600):
+            return
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    stop = threading.Event()
+    if config.CACHE_PRUNE:
+        threading.Thread(target=_housekeeping, args=(stop,), daemon=True, name="cache-cleanup").start()
+    if config.WARM_SAMPLES:  # sample fields answer instantly in demos (see samples.py)
+        threading.Thread(target=samples.warm_loop, args=(analyze, stop), daemon=True, name="warm-samples").start()
+    yield
+    stop.set()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Fasal Nigehbaan API",
     description="Satellite crop health and irrigation advisory (decision support, not an irrigation controller).",
     version="0.4.0",
@@ -42,11 +70,24 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def log_requests(request, call_next):
+    """One log line per API request: method, path, status and time taken (no query strings or bodies)."""
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        log.info("%s %s -> %d in %.0f ms", request.method, request.url.path, response.status_code,
+                 (time.perf_counter() - t0) * 1000)
+    return response
+
+
+analysis_slots = threading.BoundedSemaphore(max(1, config.MAX_CONCURRENT_ANALYSES))
 daily_cache = DailyCache(config.CACHE_DIR)
+RESULT_VERSION = "3"  # 2: irrigation logged today counts; 3: ask for last irrigation when unknown
 scene_cache = SceneCache(config.CACHE_DIR)
 advice_cache = AdviceCache(config.CACHE_DIR, ttl_s=24 * 3600)
 MAX_SEASON_AGE_DAYS = 400
@@ -54,8 +95,100 @@ MAX_SEASON_AGE_DAYS = 400
 
 @app.get("/api/health")
 def health():
-    """Status of satellite, weather, LLM and TTS providers."""
-    return run_checks()
+    """Status of satellite, weather, LLM and TTS providers (answer reused for HEALTH_CACHE_S seconds)."""
+    return cached_checks()
+
+
+@app.get("/api/live")
+def live():
+    """Is the server up? Contacts nothing, answers instantly (for hosting platforms and uptime monitors)."""
+    return {"status": "ok"}
+
+
+# ---- accounts and saved fields --------------------------------------------------------------------
+# Errors carry the app's codes in detail.code: name, identifier, password, exists, credentials, recovery
+
+AUTH_STATUS = {"exists": 409, "credentials": 401, "recovery": 401, "too_many_fields": 409}
+
+
+def _account_error(exc: accounts.AccountError) -> HTTPException:
+    return HTTPException(status_code=AUTH_STATUS.get(exc.code, 422), detail={"code": exc.code})
+
+
+def _token(authorization: str | None) -> str | None:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization[7:].strip() or None
+    return None
+
+
+def current_user(authorization: str | None = Header(None)) -> dict:
+    """The logged-in user from `Authorization: Bearer <token>`, else 401."""
+    user = accounts.user_for_token(_token(authorization))
+    if user is None:
+        raise HTTPException(status_code=401, detail={"code": "session"})
+    return user
+
+
+@app.post("/api/auth/signup", dependencies=[Depends(limit("auth"))])
+def signup(req: SignUpRequest):
+    """New account: {user, token, recovery_code}. Show the recovery code once; it is the only way to reset."""
+    try:
+        return accounts.sign_up(req.name, req.identifier, req.password)
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+
+
+@app.post("/api/auth/login", dependencies=[Depends(limit("auth"))])
+def login(req: LogInRequest):
+    """{user, token}. Wrong number/email and wrong password give the same error."""
+    try:
+        return accounts.log_in(req.identifier, req.password)
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+
+
+@app.post("/api/auth/reset", dependencies=[Depends(limit("auth"))])
+def reset(req: ResetRequest):
+    """Recovery code + new password: {user, token, recovery_code (new)}. Other sessions are logged out."""
+    try:
+        return accounts.reset_password(req.identifier, req.code, req.password)
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+
+
+@app.post("/api/auth/logout", status_code=204)
+def logout(authorization: str | None = Header(None)):
+    token = _token(authorization)
+    if token:
+        accounts.log_out(token)
+    return Response(status_code=204)
+
+
+@app.get("/api/me")
+def me(user: dict = Depends(current_user)):
+    return user
+
+
+@app.get("/api/fields")
+def get_fields(user: dict = Depends(current_user)):
+    """The user's saved fields (newest first), as the app stored them."""
+    return accounts.list_fields(user["id"])
+
+
+@app.put("/api/fields/{field_id}")
+def put_field(field_id: str, field: dict = Body(...), user: dict = Depends(current_user)):
+    if str(field.get("id")) != field_id:
+        raise HTTPException(status_code=422, detail={"code": "field"})
+    try:
+        return accounts.save_field(user["id"], field)
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+
+
+@app.delete("/api/fields/{field_id}", status_code=204)
+def remove_field(field_id: str, user: dict = Depends(current_user)):
+    accounts.delete_field(user["id"], field_id)
+    return Response(status_code=204)
 
 
 @app.get("/api/ndvi-image")
@@ -74,6 +207,12 @@ def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
     return Response(content=png, media_type="image/png",
                     headers={"X-Bounds": ",".join(map(str, bounds)), "Cache-Control": "public, max-age=86400",
                              "Access-Control-Expose-Headers": "X-Bounds"})
+
+
+@app.get("/api/samples")
+def list_samples():
+    """Sample fields for "Try a sample field" (kept warm by the server, so they open instantly)."""
+    return {"samples": samples.SAMPLES}
 
 
 @app.post("/api/tts", dependencies=[Depends(limit("tts"))])
@@ -149,7 +288,8 @@ def analyze(req: AnalyzeRequest):
 
     # Same field + same inputs + same day -> stored result (every input is part of the key)
     fid = field_id(polygon)
-    req_hash = hashlib.sha1(req.model_dump_json(exclude={"polygon"}).encode()).hexdigest()[:10]
+    # RESULT_VERSION: bump when the analysis logic changes, so results stored earlier today are not reused
+    req_hash = hashlib.sha1((RESULT_VERSION + req.model_dump_json(exclude={"polygon"})).encode()).hexdigest()[:10]
     cache_key = f"{fid}_{req_hash}_{today.isoformat()}"
     cached = daily_cache.get(cache_key)
     if cached:
@@ -157,6 +297,18 @@ def analyze(req: AnalyzeRequest):
         cached["advice"] = sign_advice(cached["advice"])
         return cached
 
+    if not analysis_slots.acquire(timeout=config.ANALYSIS_QUEUE_TIMEOUT_S):
+        raise HTTPException(status_code=503, detail="The server is busy with other fields; please try again in a minute",
+                            headers={"Retry-After": "30"})
+    try:
+        return _run_analysis(req, polygon, area, today, days_back, fid, cache_key)
+    finally:
+        analysis_slots.release()
+
+
+def _run_analysis(req: AnalyzeRequest, polygon: dict, area: float, today: date, days_back: int,
+                  fid: str, cache_key: str) -> dict:
+    """The heavy part of /api/analyze (satellite + weather + rules); runs inside an analysis slot."""
     irrigations = [{"date": e.date.isoformat(), "depth_mm": e.depth_mm} for e in req.irrigations]
     errors = {}
     with ThreadPoolExecutor(max_workers=2) as ex:
@@ -178,16 +330,17 @@ def analyze(req: AnalyzeRequest):
                     "zones_url": f"/api/ndvi-image?field_id={fid}&date={day}&mode=zones",
                 }
         except SatelliteError as exc:
-            log.warning("satellite failed: %s", exc)
-            ndvi, errors["satellite"] = None, str(exc)
+            log.warning("satellite failed: %s", exc)  # details stay in the server log
+            ndvi, errors["satellite"] = None, "unavailable"
         try:
             water = water_future.result()
         except (WeatherError, WaterBalanceError) as exc:
             log.warning("weather/water balance failed: %s", exc)
-            water, errors["weather"] = None, str(exc)
+            water, errors["weather"] = None, "unavailable"
 
     if ndvi is None and water is None:
-        raise HTTPException(status_code=503, detail=errors)
+        raise HTTPException(status_code=503,
+                            detail="Satellite and weather data are both unavailable right now; please try again later")
 
     weather = water["weather"] if water else None
     balance = water["water_balance"] if water else None
@@ -213,6 +366,7 @@ def analyze(req: AnalyzeRequest):
         "weather": weather,
         "water_balance": balance,
         "notes": water["notes"] if water else [],
+        "note_codes": water.get("note_codes", []) if water else [],
         "errors": errors,
         "cached": False,
     }
@@ -220,3 +374,23 @@ def analyze(req: AnalyzeRequest):
     if not errors and not (ndvi and ndvi["timing"]["scenes_failed"]):
         daily_cache.put(cache_key, result)
     return dict(result, advice=sign_advice(result["advice"]))
+
+
+# ---- the app itself (production) -----------------------------------------------------------------
+# Mounted last so every /api route above wins. Only when a built frontend is present.
+if (config.FRONTEND_DIST / "index.html").is_file():
+    from fastapi.staticfiles import StaticFiles
+
+    class AppFiles(StaticFiles):
+        """Built frontend. Without cache headers browsers keep an old index.html and run an old app
+        after a rebuild, so: hashed files in /assets never change (cache for a year); everything else
+        (index.html, sw.js, favicon) must be re-checked on every visit (cheap: 304 when unchanged)."""
+
+        async def get_response(self, path, scope):
+            response = await super().get_response(path, scope)
+            if response.status_code in (200, 304):
+                immutable = path.replace("\\", "/").startswith("assets/")
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if immutable else "no-cache"
+            return response
+
+    app.mount("/", AppFiles(directory=config.FRONTEND_DIST, html=True), name="app")

@@ -123,3 +123,57 @@ class DailyCache:
     def put(self, key: str, value: dict) -> None:
         data = json.dumps(value).encode("utf-8")
         _atomic_write(self._path(key), lambda f: f.write(data))
+
+# ---- housekeeping --------------------------------------------------------------------------------
+# Nothing above ever deletes, so the cache would grow forever. prune() removes entries by age (file
+# modification time), with limits set by how costly each kind is to rebuild. Never touches signing.key.
+
+DAY = 86400
+PRUNE_RULES = {          # sub-folder -> max age in seconds
+    "daily": 7 * DAY,    # whole analyses: only today's is ever used
+    "search": 2 * DAY,   # expire within hours anyway
+    "weather": 2 * DAY,
+    "advice": 2 * DAY,   # LLM wording: reused for a day
+    "tts": 30 * DAY,     # voice audio: costs money to make again, keep longer
+}
+SCENE_FIELD_MAX_AGE = 400 * DAY  # a field's scenes, once none was added for this long (Season Replay limit)
+TMP_MAX_AGE = DAY                # half-written files left by a crash
+
+
+def prune(root: Path, now: float | None = None) -> dict:
+    """Delete old cache entries under `root`. Returns {sub-folder: files removed}."""
+    now = time.time() if now is None else now
+    root = Path(root)
+    removed: dict[str, int] = {}
+
+    def drop(path: Path, kind: str) -> None:
+        try:
+            path.unlink()
+            removed[kind] = removed.get(kind, 0) + 1
+        except OSError:
+            pass  # in use or already gone: try again next time
+
+    for sub, max_age in PRUNE_RULES.items():
+        folder = root / sub
+        if folder.is_dir():
+            for f in folder.iterdir():
+                if f.is_file() and now - f.stat().st_mtime > max_age:
+                    drop(f, sub)
+
+    scenes = root / "scenes"
+    if scenes.is_dir():
+        for field_dir in scenes.iterdir():
+            files = [f for f in field_dir.glob("*") if f.is_file()] if field_dir.is_dir() else []
+            if files and now - max(f.stat().st_mtime for f in files) > SCENE_FIELD_MAX_AGE:
+                for f in files:
+                    drop(f, "scenes")
+                try:
+                    field_dir.rmdir()
+                except OSError:
+                    pass
+
+    if root.is_dir():
+        for f in root.rglob("*.tmp"):
+            if now - f.stat().st_mtime > TMP_MAX_AGE:
+                drop(f, "tmp")
+    return removed

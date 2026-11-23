@@ -58,7 +58,13 @@ def evaluate(today: date, field_id: str, crop: str | None, ndvi: dict | None, zo
 
     # --- R1 irrigation due -------------------------------------------------------------------
     r1 = False
-    if wb:
+    history_unknown = bool(wb and wb.get("start", {}).get("history_unknown"))
+    if history_unknown:
+        # No irrigation logged since sowing and the model would already have run dry: we don't know
+        # the real soil water, so ask for the last irrigation instead of a (likely false) red alarm
+        action = "ask_last_irrigation"
+        reasons.append({"code": "ask_last_irrigation"})
+    elif wb:
         if wb["irrigate_now"]:
             status, r1, action = RED, True, "irrigate_now"
             reasons.append({"code": "irrigate_now", "depth_mm": wb["suggested_depth_mm"]})
@@ -116,6 +122,8 @@ def evaluate(today: date, field_id: str, crop: str | None, ndvi: dict | None, zo
         conf.append(("medium", "few_pixels"))
     if not wb:
         conf.append(("medium", "no_sowing_date"))
+    elif history_unknown:
+        conf.append(("low", "irrigation_history_unknown"))
     elif wb.get("start", {}).get("start_assumed"):
         conf.append(("low", "irrigation_history_unknown"))
         reasons.append({"code": "tell_last_irrigation"})
@@ -139,7 +147,7 @@ def evaluate(today: date, field_id: str, crop: str | None, ndvi: dict | None, zo
         "confidence": confidence,
         "confidence_factors": [why for _, why in conf],
         "action": action,
-        "irrigate_by": wb["irrigate_by"] if wb else None,
+        "irrigate_by": wb["irrigate_by"] if wb and not history_unknown else None,
         "suggested_depth_mm": wb["suggested_depth_mm"] if wb and r1 else None,
         "ndvi_latest": None if not latest else {
             "value": latest["value"], "date": latest["date"], "trend_per_10d": summary["trend_per_10d"]},

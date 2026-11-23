@@ -80,6 +80,10 @@ def run_balance(days: list[dict], crop: str, sowing_date: date, soil: str, today
         })
         if not d["is_forecast"]:
             depletion_now = dep
+        elif irrigated and day == today:
+            # Today is still "forecast" (the day isn't over), but an irrigation logged today has
+            # already refilled the soil: "now" must include it, or the advice keeps saying "irrigate today"
+            depletion_now = dep
         elif irrigate_by is None and dep >= raw:
             irrigate_by = d["date"]
 

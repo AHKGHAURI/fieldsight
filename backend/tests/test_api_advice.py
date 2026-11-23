@@ -37,9 +37,10 @@ def test_advice_endpoint_rejects_unknown_reason(monkeypatch, providers):
     assert r.status_code == 422
 
 
-def test_advice_texts_come_signed_for_the_voice():
+def test_advice_texts_come_signed_for_the_voice(monkeypatch):
     # Each language's text carries the signature /api/tts asks for; the wording itself is unchanged
     from app import signing
+    monkeypatch.setattr(main, "llm_providers", lambda: [])  # offline: never call a real LLM in tests
     body = TestClient(main.app).post("/api/advice", json=FACTS).json()
     for lang in ("ur", "roman_ur", "en"):
         assert signing.verify(body[lang]["text"], lang, body[lang]["sig"])

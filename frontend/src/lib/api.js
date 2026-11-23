@@ -1,4 +1,5 @@
 // Client for the FastAPI backend. In dev, Vite proxies /api to port 8000.
+import { forApi } from './irrigation'
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
 async function request(path, options = {}) {
@@ -30,7 +31,7 @@ export const analyze = (field, { useLlm = false } = {}) =>
       crop: field.crop || null,
       sowing_date: field.sowingDate || null,
       soil: field.soil || 'loam',
-      irrigations: field.irrigations ?? [],
+      irrigations: forApi(field.irrigations),
       use_llm: useLlm,
     }),
   })
@@ -57,3 +58,6 @@ export async function getSpeech(text, lang, sig) {
   if (!r.ok) throw new Error(`tts ${r.status}`)
   return r.blob()
 }
+
+/** Sample fields for "Try a sample field" (the server keeps them analysed, so they open instantly). */
+export const getSamples = () => request('/api/samples').then((r) => r.samples ?? [])

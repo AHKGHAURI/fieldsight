@@ -188,3 +188,22 @@ def test_urdu_text_is_urdu_and_short():
     ur = adv["ur"]["text"]
     assert "پانی" in ur and "نومبر" in ur and "شمال مغربی" in ur
     assert 15 <= len(ur.split()) <= 80  # build guide: about 40-70 words
+
+
+def test_unknown_history_asks_instead_of_red_alarm():
+    """No irrigation logged since sowing and the model ran dry in the past: ask, don't alarm."""
+    w = wb(now=True)
+    w["start"]["history_unknown"] = True
+    f = run(w=w)
+    assert f["status"] == "green" and f["action"] == "ask_last_irrigation"
+    assert f["confidence"] == "low" and f["irrigate_by"] is None and f["suggested_depth_mm"] is None
+    assert "ask_last_irrigation" in codes(f) and "irrigate_now" not in codes(f)
+    for lang in LANGS:
+        assert build_advice(f, lang)["text"]
+
+
+def test_unknown_history_still_flags_crop_stress():
+    w = wb(now=True)
+    w["start"]["history_unknown"] = True
+    f = run(n=ndvi([0.7, 0.72, 0.5]), w=w)
+    assert f["status"] == "yellow" and "vigour_falling" in codes(f)

@@ -1,20 +1,23 @@
 // Accounts for the login page.
 //
-// IMPORTANT: this version keeps accounts in THIS browser only (localStorage). It is fine for the
-// demo, but anyone with access to the browser can read the stored data, and accounts do not follow
-// the farmer to another phone. When the backend gets real users, replace the bodies of signUp()
-// and logIn() with calls to the API (return the same { id, name, identifier } shape) and the rest
-// of the app will not need to change.
+// Accounts live on the server (backend /api/auth/*), so a farmer can log in on any phone and see the
+// same fields. The session (user + token) is kept in this browser until they log out.
+//
+// Accounts made by the earlier browser-only version are moved to the server automatically: the first
+// time such a farmer logs in (or resets with their recovery code), the password is checked against the
+// copy in this browser, a server account is created, their fields are uploaded, and the new recovery
+// code is shown. The local copy is then removed.
 
-import { newId } from './storage'
+import { loadFields, saveFields } from './storage'
 
-const USERS_KEY = 'fn.users.v1'
+const BASE = import.meta.env.VITE_API_BASE ?? ''
+const LEGACY_USERS_KEY = 'fn.users.v1' // accounts of the browser-only version (only read for moving)
 const SESSION_KEY = 'fn.session.v1'
 
 export class AuthError extends Error {
   constructor(code) {
     super(code)
-    this.code = code // name | identifier | password | exists | credentials | recovery
+    this.code = code // name | identifier | password | exists | credentials | recovery | network | busy
   }
 }
 
@@ -35,25 +38,114 @@ function write(key, value) {
   }
 }
 
+/** POST to the auth API; turns failures into AuthError codes the login page can show. */
+async function post(path, body, token) {
+  let r
+  try {
+    r = await fetch(`${BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body ?? {}),
+    })
+  } catch {
+    throw new AuthError('network')
+  }
+  if (r.status === 429) throw new AuthError('busy')
+  if (r.status === 204) return null
+  let data = null
+  try { data = await r.json() } catch { /* not JSON */ }
+  if (!r.ok) throw new AuthError(data?.detail?.code ?? (r.status >= 500 ? 'network' : 'credentials'))
+  return data
+}
+
+/** Server reply -> the session object the app keeps (user fields + token). */
+const toSession = (res) => ({ ...res.user, token: res.token })
+
+/** The saved session. A signed-in session from the browser-only version has no server token: the farmer
+    logs in once more, which moves their account and fields to the server. Guests are unaffected. */
+export function getSession() {
+  const session = read(SESSION_KEY, null)
+  return session && !session.guest && !session.token ? null : session
+}
+
+/** Saves the session so the person stays signed in until they log out. */
+export function startSession(session) {
+  write(SESSION_KEY, session)
+  return session
+}
+
+/** Creates the account. Returns { session, recoveryCode }; call startSession(session) once the code is shown. */
+export async function signUp({ name, identifier, password }) {
+  const res = await post('/api/auth/signup', { name, identifier, password })
+  return { session: toSession(res), recoveryCode: res.recovery_code }
+}
+
+/** Returns { session, recoveryCode }. recoveryCode is only set when an old browser-only account was just moved. */
+export async function logIn({ identifier, password }) {
+  try {
+    const res = await post('/api/auth/login', { identifier, password })
+    return { session: toSession(res), recoveryCode: null }
+  } catch (err) {
+    if (err.code !== 'credentials') throw err
+    const legacy = await findLegacyAccount(identifier, (u) => checkLegacy(password, u.salt, u.hash))
+    if (!legacy) throw err
+    return moveLegacyAccount(legacy, password, 'credentials')
+  }
+}
+
+/** Forgot password: number/email + recovery code -> new password. Returns a fresh recovery code. */
+export async function resetPassword({ identifier, code, password }) {
+  try {
+    const res = await post('/api/auth/reset', { identifier, code, password })
+    return { session: toSession(res), recoveryCode: res.recovery_code }
+  } catch (err) {
+    if (err.code !== 'recovery') throw err
+    const legacy = await findLegacyAccount(identifier,
+      (u) => u.recoveryHash && checkLegacy(cleanCode(code), u.recoverySalt, u.recoveryHash))
+    if (!legacy) throw err
+    return moveLegacyAccount(legacy, password, 'recovery')
+  }
+}
+
+/** Guest keeps everything in this browser only (same storage key as before). */
+export const continueAsGuest = () => ({ id: 'guest', name: '', identifier: '', guest: true })
+
+export function logOut() {
+  const session = getSession()
+  if (session?.token) post('/api/auth/logout', {}, session.token).catch(() => { /* ended on this phone anyway */ })
+  try {
+    window.localStorage.removeItem(SESSION_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---- moving accounts from the browser-only version ----------------------------------------------
+
+const cleanCode = (c) => (c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
-/** Salted PBKDF2 where the browser allows it (https or localhost), simple fallback otherwise. */
-async function hashPassword(password, salt) {
+/** The browser-only version's password hash (PBKDF2 where available, simple fallback otherwise). */
+async function legacyHash(secret, salt) {
   const subtle = window.crypto?.subtle
   if (subtle) {
     const enc = new TextEncoder()
-    const key = await subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'])
+    const key = await subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveBits'])
     const bits = await subtle.deriveBits(
       { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, key, 256)
     return toHex(bits)
   }
   let h = 5381
-  for (const ch of `${salt}:${password}`) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0
+  for (const ch of `${salt}:${secret}`) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0
   return `weak-${h.toString(16)}`
 }
 
-/** Accepts an email or a Pakistani/international phone number. Returns the canonical text or null. */
-export function normalizeIdentifier(raw) {
+async function checkLegacy(secret, salt, hash) {
+  return (await legacyHash(secret ?? '', salt)) === hash
+}
+
+/** Same rules as the server, to find the old account by phone or email. */
+function normalizeIdentifier(raw) {
   const s = (raw ?? '').trim().toLowerCase()
   if (!s) return null
   if (s.includes('@')) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : null
@@ -64,88 +156,31 @@ export function normalizeIdentifier(raw) {
   return digits
 }
 
-const publicUser = (u) => ({ id: u.id, name: u.name, identifier: u.identifier, guest: false })
-
-// Recovery code: shown once at sign-up. It is the only way to set a new password in this
-// browser-only version (there is no server to send an SMS or email). Stored hashed, like the password.
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no 0/O, 1/I/L: easy to copy from paper
-function makeRecoveryCode() {
-  const bytes = new Uint8Array(8)
-  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes)
-  else bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256) })
-  const chars = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('')
-  return `${chars.slice(0, 4)}-${chars.slice(4)}`
-}
-const cleanCode = (c) => (c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
-
-async function newRecovery() {
-  const code = makeRecoveryCode()
-  const salt = newId()
-  return { code, recoverySalt: salt, recoveryHash: await hashPassword(cleanCode(code), salt) }
-}
-
-export const getSession = () => read(SESSION_KEY, null)
-
-/** Saves the session so the person stays signed in until they log out. */
-export function startSession(session) {
-  write(SESSION_KEY, session)
-  return session
-}
-
-const saveUser = (user) => write(USERS_KEY, read(USERS_KEY, []).map((u) => (u.id === user.id ? user : u)))
-
-/** Creates the account. Returns { session, recoveryCode }; call startSession(session) once the code is shown. */
-export async function signUp({ name, identifier, password }) {
-  const cleanName = (name ?? '').trim().slice(0, 40)
-  if (!cleanName) throw new AuthError('name')
+async function findLegacyAccount(identifier, verify) {
   const id = normalizeIdentifier(identifier)
-  if (!id) throw new AuthError('identifier')
-  if ((password ?? '').length < 6) throw new AuthError('password')
-
-  const users = read(USERS_KEY, [])
-  if (users.some((u) => u.identifier === id)) throw new AuthError('exists')
-
-  const salt = newId()
-  const { code, recoverySalt, recoveryHash } = await newRecovery()
-  const user = { id: newId(), name: cleanName, identifier: id, salt, hash: await hashPassword(password, salt), recoverySalt, recoveryHash }
-  write(USERS_KEY, [...users, user])
-  return { session: publicUser(user), recoveryCode: code }
+  const user = id && read(LEGACY_USERS_KEY, []).find((u) => u.identifier === id)
+  return user && (await verify(user)) ? user : null
 }
 
-/** Returns { session, recoveryCode }. recoveryCode is only set for accounts made before recovery codes existed. */
-export async function logIn({ identifier, password }) {
-  const id = normalizeIdentifier(identifier)
-  const user = id && read(USERS_KEY, []).find((u) => u.identifier === id)
-  // Same error for "no such user" and "wrong password" so the form does not reveal which accounts exist
-  if (!user) throw new AuthError('credentials')
-  if ((await hashPassword(password ?? '', user.salt)) !== user.hash) throw new AuthError('credentials')
-  if (user.recoveryHash) return { session: publicUser(user), recoveryCode: null }
-  const { code, recoverySalt, recoveryHash } = await newRecovery()
-  saveUser({ ...user, recoverySalt, recoveryHash })
-  return { session: publicUser(user), recoveryCode: code }
-}
-
-/** Forgot password: number/email + recovery code -> new password. The old code is replaced by a new one. */
-export async function resetPassword({ identifier, code, password }) {
-  if ((password ?? '').length < 6) throw new AuthError('password')
-  const id = normalizeIdentifier(identifier)
-  const user = id && read(USERS_KEY, []).find((u) => u.identifier === id)
-  if (!user?.recoveryHash) throw new AuthError('recovery')
-  if ((await hashPassword(cleanCode(code), user.recoverySalt)) !== user.recoveryHash) throw new AuthError('recovery')
-
-  const salt = newId()
-  const fresh = await newRecovery()
-  saveUser({ ...user, salt, hash: await hashPassword(password, salt), recoverySalt: fresh.recoverySalt, recoveryHash: fresh.recoveryHash })
-  return { session: publicUser(user), recoveryCode: fresh.code }
-}
-
-/** Guest keeps the data the app saved before logins existed (same storage key as before). */
-export const continueAsGuest = () => ({ id: 'guest', name: '', identifier: '', guest: true })
-
-export function logOut() {
+/** Create the server account for an old browser-only one, upload its fields, drop the local copy. */
+async function moveLegacyAccount(legacy, password, failCode) {
+  let res
   try {
-    window.localStorage.removeItem(SESSION_KEY)
-  } catch {
-    /* ignore */
+    res = await post('/api/auth/signup', { name: legacy.name, identifier: legacy.identifier, password })
+  } catch (err) {
+    // The number/email is already registered on the server with another password: don't guess
+    throw err.code === 'exists' ? new AuthError(failCode) : err
   }
+  const session = toSession(res)
+  const fields = loadFields(legacy.id)
+  for (const f of fields) {
+    await fetch(`${BASE}/api/fields/${encodeURIComponent(f.id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+      body: JSON.stringify(f),
+    }).catch(() => { /* the next sync uploads it */ })
+  }
+  saveFields(fields, session.id)
+  write(LEGACY_USERS_KEY, read(LEGACY_USERS_KEY, []).filter((u) => u.id !== legacy.id))
+  return { session, recoveryCode: res.recovery_code }
 }

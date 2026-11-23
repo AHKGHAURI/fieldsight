@@ -5,7 +5,7 @@ import Icon from './Icon'
 const STATUS_KEY = { green: 'statusGreen', yellow: 'statusYellow', red: 'statusRed' }
 
 /** Cards for every saved field: name, crop and size, last known status, open and delete. */
-export default function MyFields({ fields, lang, onOpen, onDelete, onAdd }) {
+export default function MyFields({ fields, lang, today, onOpen, onDelete, onAdd }) {
   if (!fields.length) {
     return (
       <div className="empty">
@@ -28,6 +28,9 @@ export default function MyFields({ fields, lang, onOpen, onDelete, onAdd }) {
               <span className="field-text">
                 <strong>{f.name || 'Field'}</strong>
                 <small className="muted">{meta}</small>
+                {f.lastChecked === today && (
+                  <small className="checked-today"><Icon name="check" size={14} /> {t('checkedToday', lang)}</small>
+                )}
               </span>
               {f.lastStatus && <span className={`tag tag-${f.lastStatus}`}>{t(STATUS_KEY[f.lastStatus], lang)}</span>}
               <Icon name="chevron" size={18} />

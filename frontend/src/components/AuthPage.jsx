@@ -8,6 +8,7 @@ import Logo from './Logo'
 const ERR = {
   name: 'errName', identifier: 'errIdentifier', password: 'errPassword',
   exists: 'errExists', credentials: 'errCredentials', recovery: 'errRecovery',
+  network: 'errNetwork', busy: 'errBusy',
 }
 
 /** One labelled input with a small icon on the left. */

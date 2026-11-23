@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getHealth } from '../lib/api'
 import { LANGS, t } from '../lib/i18n'
+import { askPermission, DEFAULT_REMINDER, permission } from '../lib/reminder'
 import Icon from './Icon'
 import Logo from './Logo'
 
@@ -9,11 +10,45 @@ function HealthPill({ lang }) {
   useEffect(() => {
     getHealth().then((h) => setStatus(h.status)).catch(() => setStatus('offline'))
   }, [])
-  const label = { checking: '…', ok: 'Online', degraded: 'Data issue', offline: 'Offline' }
+  const label = { checking: '…', ok: t('pillOk', lang), degraded: t('pillDegraded', lang), offline: t('pillOffline', lang) }
   return (
-    <span className={`pill pill-${status}`} title={`Server: ${status}`} lang={lang === 'ur' ? 'en' : undefined}>
+    <span className={`pill pill-${status}`}>
       <i className="pill-dot" aria-hidden="true" />{label[status] ?? status}
     </span>
+  )
+}
+
+/** Daily reminder on/off and time. Turning it on asks the browser for notification permission. */
+function ReminderSetting({ lang, settings, setSettings }) {
+  const reminder = settings.reminder ?? DEFAULT_REMINDER
+  const [perm, setPerm] = useState(permission)
+  const [tried, setTried] = useState(false) // show "blocked" only after the farmer tapped the switch
+  const update = (patch) => setSettings((s) => ({ ...s, reminder: { ...(s.reminder ?? DEFAULT_REMINDER), ...patch } }))
+  const toggle = async () => {
+    if (reminder.on) return update({ on: false })
+    const p = await askPermission()
+    setPerm(p)
+    setTried(true)
+    if (p === 'granted') update({ on: true })
+  }
+  return (
+    <div className="reminder-set">
+      <div className="foot-row">
+        <button className={`chip ${reminder.on ? 'on' : ''}`} aria-pressed={reminder.on} onClick={toggle}
+                disabled={perm === 'unsupported'}>
+          <Icon name="bell" size={14} /> {t('dailyReminder', lang)}
+        </button>
+        {reminder.on && (
+          <label className="small muted reminder-time">
+            {t('reminderTime', lang)}
+            <input type="time" value={reminder.time} dir="ltr" onChange={(e) => e.target.value && update({ time: e.target.value })} />
+          </label>
+        )}
+      </div>
+      {perm === 'denied' && tried && <p className="small warn">{t('reminderBlocked', lang)}</p>}
+      {perm === 'unsupported' && <p className="small muted">{t('reminderUnsupported', lang)}</p>}
+      {reminder.on && <p className="small muted">{t('reminderOpenNote', lang)}</p>}
+    </div>
   )
 }
 
@@ -60,6 +95,8 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
                     onClick={() => setSettings((s) => ({ ...s, bigText: !s.bigText }))}>A+ {t('bigText', lang)}</button>
             <HealthPill lang={lang} />
           </div>
+
+          <ReminderSetting lang={lang} settings={settings} setSettings={setSettings} />
 
           <div className="side-user">
             <span className="avatar" aria-hidden="true">{session.guest ? '?' : (session.name || '?').trim().charAt(0).toUpperCase()}</span>

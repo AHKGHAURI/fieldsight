@@ -200,6 +200,24 @@ Resume point: read the latest entry, then "Next steps".
   previous branch. **Merge in order #1 -> #6**; after each merge, change the next PR's base to `develop`.
   Nothing is merged into `develop` yet: teammates should start from `feature/frontend-map`.
 
+## 2026-11-23 — Judge review + P1 fixes (branch `feature/server-accounts`, local only)
+- New: daily reminder (notification at a chosen time + "today's check" banner), field diary (one entry per checked
+  day, 30-day strip, grouped by crop season), redesigned water chart (bands, forecast, today, irrigation markers,
+  translated labels, plain-language help).
+- Fixes: port 8000 served a stale cached app (index.html now `no-cache`, hashed assets immutable); "I irrigated"
+  today still said "irrigate today" (today counts once logged); daily result cache versioned (`RESULT_VERSION`).
+- Judge-style review scored 67/100. P1 done:
+  1. **Unknown irrigation history**: no irrigation logged since sowing + model already dry → no red alarm; asks
+     "When did you last irrigate?" (form field + inline question on the status card), low confidence.
+  2. **Sample field** (`backend/app/data/samples.json`, real 2.2-acre field near Faisalabad, sugarcane inferred from
+     NDVI): `/api/samples`, warmed at start-up and every 3 h (`WARM_SAMPLES`); "Try a sample field" opens in ~0.15 s.
+  3. **No English in Urdu mode**: About page in 3 languages, legends, status pill, note codes, error text;
+     163 Urdu strings contain no Latin letters.
+  4. README rewritten; docs/validation.md, docs/demo-script.md, screenshot; unused env keys removed.
+- Tests: 161 pass. Verified in the browser: sample flow, ask-last-irrigation flow, Urdu dashboard.
+- Next: Season Replay screen (P2), edge-pixel trimming, water-saved metric, deploy a public URL, replace the sample
+  with a real farmer's field.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

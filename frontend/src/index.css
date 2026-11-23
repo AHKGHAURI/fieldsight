@@ -253,3 +253,52 @@ button { font: inherit; color: inherit; }
   .float-panel { position: relative; inset: auto; width: auto; max-width: none; max-height: none; margin: -28px 8px 0; overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Daily reminder */
+.today-check { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 14px; background: var(--yellow-bg); color: var(--warn); font-weight: 700; }
+.today-check.all-done { background: var(--green-bg); color: var(--ok); }
+.today-check > span { flex: 1; min-width: 0; }
+.small-btn { padding: 6px 12px; font-size: 0.85rem; }
+.checked-today { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 700; }
+.reminder-set { display: flex; flex-direction: column; gap: 4px; }
+.reminder-set .chip { display: inline-flex; align-items: center; gap: 6px; }
+.reminder-time { display: inline-flex; align-items: center; gap: 6px; }
+.reminder-time input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink, inherit); }
+
+/* Field diary */
+.diary { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.diary h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+.diary-season { margin: 0; }
+.diary-strip { display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; }
+.diary-strip .cell { height: 14px; border-radius: 3px; background: var(--line); }
+.diary-strip .cell-green { background: var(--ok); } .diary-strip .cell-yellow { background: var(--accent); } .diary-strip .cell-red { background: var(--bad); }
+.diary-strip-label { display: flex; justify-content: space-between; margin: 0; }
+.diary-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.diary-row { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.diary-row:last-child { border-bottom: 0; }
+.diary-date { display: flex; flex-direction: column; min-width: 78px; flex: none; }
+.diary-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.85rem; color: var(--muted); }
+.diary-body > span { display: inline-flex; align-items: center; gap: 4px; }
+.diary-ndvi b { color: var(--ink); } .diary-ndvi .up { color: var(--ok); font-size: 0.75rem; } .diary-ndvi .down { color: var(--bad); font-size: 0.75rem; }
+.diary-irrigated { color: var(--ok); font-weight: 700; }
+.diary-weak { color: var(--warn); }
+.diary-old summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 6px 0; }
+
+/* Chart helpers */
+.chart-help { margin: 0 0 6px; line-height: 1.5; }
+.chart-card svg text { font-family: inherit; }
+.chart-tip { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-size: 12px; white-space: nowrap; }
+.chart-tip .tip-bad { color: var(--bad); font-weight: 700; } .chart-tip .tip-ok { color: var(--ok); font-weight: 700; }
+
+/* "When did you last irrigate?" on the status card */
+.ask-irrigation { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.65); }
+@media (prefers-color-scheme: dark) { .ask-irrigation { background: rgba(0, 0, 0, 0.25); } }
+.ask-irrigation label { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 160px; }
+.ask-irrigation .label { font-size: 0.92rem; font-weight: 800; }
+.ask-irrigation input { font: inherit; padding: 8px 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+
+/* "Try a sample field" */
+.sample-try { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.sample-try .btn { justify-content: flex-start; }
+.about details summary { cursor: pointer; font-weight: 700; margin-top: 8px; }
+.about .credits { font-size: 0.85rem; color: var(--muted); }

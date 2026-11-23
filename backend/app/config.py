@@ -44,6 +44,7 @@ RATE_LIMITS = {
     "tts": _rate("RATE_LIMIT_TTS", "12/60"),          # voice: paid Gemini calls
     "advice": _rate("RATE_LIMIT_ADVICE", "20/60"),    # AI wording: paid LLM calls
     "analyze": _rate("RATE_LIMIT_ANALYZE", "20/60"),  # satellite + weather work
+    "auth": _rate("RATE_LIMIT_AUTH", "10/60"),        # sign up / log in / reset: slows password guessing
 }
 # Behind a reverse proxy, read the client address from X-Forwarded-For (only enable when a proxy sets it)
 TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes")
@@ -57,7 +58,17 @@ CORS_ORIGINS = [o.strip() for o in os.getenv(
     "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 
 CACHE_DIR = Path(os.getenv("CACHE_DIR", BACKEND_DIR / "cache"))
+# Built frontend (npm run build). If this folder exists, the API also serves the app from "/" (one
+# container, same address, no CORS needed). In development the Vite server serves it instead.
+FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BACKEND_DIR.parent / "frontend" / "dist"))
+# Delete old cache entries at start-up and then daily (see cache.prune); "false" to manage it yourself
+CACHE_PRUNE = os.getenv("CACHE_PRUNE", "true").strip().lower() in ("1", "true", "yes")
+# Analyse the sample fields at start-up and every few hours so "Try a sample field" is instant
+WARM_SAMPLES = os.getenv("WARM_SAMPLES", "true").strip().lower() in ("1", "true", "yes")
+# Accounts and saved fields (SQLite). Not a cache: back this file up; never delete it to "clear cache".
+DB_PATH = Path(os.getenv("DB_PATH", BACKEND_DIR / "storage" / "fasal.sqlite3"))
 HTTP_TIMEOUT_S = float(os.getenv("HTTP_TIMEOUT_S", "10"))
+HEALTH_CACHE_S = float(os.getenv("HEALTH_CACHE_S", "60"))  # reuse /api/health answers this long
 
 # Satellite engine tuning (see build guide sections 4.2 and 5.1)
 S2_MAX_CLOUD = float(os.getenv("S2_MAX_CLOUD", "60"))           # scene-level cloud % pre-filter
@@ -70,4 +81,8 @@ WEATHER_PAST_DAYS_MAX = 92   # Open-Meteo forecast API limit for past_days
 WEATHER_FORECAST_DAYS = 7
 # The water balance may look back further than the forecast API (Season Replay)
 WATER_BALANCE_MAX_DAYS = int(os.getenv("WATER_BALANCE_MAX_DAYS", "400"))
+# Each analysis reads many satellite scenes in parallel: run at most this many at once; the rest wait
+# up to ANALYSIS_QUEUE_TIMEOUT_S seconds for a turn, then get 503 "busy" (cached answers never wait)
+MAX_CONCURRENT_ANALYSES = int(os.getenv("MAX_CONCURRENT_ANALYSES", "3"))
+ANALYSIS_QUEUE_TIMEOUT_S = float(os.getenv("ANALYSIS_QUEUE_TIMEOUT_S", "90"))
 MAX_FIELD_HECTARES = float(os.getenv("MAX_FIELD_HECTARES", "400"))  # ~1000 acres; protects the server

@@ -5,34 +5,96 @@
 Capital Youth Expo — Innovation Sprint (04-HK), **Track 4: Smart Agriculture & Climate**.
 Build window Nov 16–28, 2026 · Finale Dec 2, 2026.
 
+<p align="center"><img src="docs/images/dashboard-urdu.jpg" width="420" alt="Dashboard in Urdu: a sample sugarcane field near Faisalabad with its crop-health map, status 'your crop looks healthy' and 'no water needed this week'"></p>
+
+## The problem
+Most farmers in Punjab irrigate by habit or by their canal turn, not by what the crop needs. Too much water wastes
+scarce canal and tubewell water (and diesel); too little at the wrong stage costs yield. Field advisors cannot visit
+every field, and most advisory apps are in English or need typing.
+
 ## What it does
-1. The farmer draws their field on a satellite map, picks the crop and sowing date.
-2. The backend reads free **Sentinel-2** images and computes a crop-health (**NDVI**) time series and a within-field weak/strong zone map.
-3. A transparent **FAO-56 water-balance model** (crop coefficient × evapotranspiration − rain) using **Open-Meteo** weather estimates when to irrigate.
-4. Simple rules turn this into a **Green / Yellow / Red** status with reasons and a confidence level.
-5. An LLM only *phrases* the computed facts in simple **Urdu / Roman Urdu** (template fallback if it fails), and text-to-speech reads it aloud.
-6. "I irrigated" resets the water balance so advice stays accurate.
+1. The farmer draws the field on a satellite map (or taps **Try a sample field**), picks crop, sowing date and, if
+   known, the last irrigation date.
+2. The backend reads free **Sentinel-2** images for that field, removes clouds and haze, and builds a crop-health
+   (**NDVI**) history plus a map of weaker and stronger parts of the field.
+3. A **FAO-56 soil-water balance** (crop water use from **Open-Meteo** weather, minus useful rain, plus the farmer's
+   irrigations) estimates when the root zone runs short of water.
+4. Simple, tested rules turn this into **Green / Yellow / Red**, with a confidence level and the reasons.
+5. An AI model only **rephrases** these computed facts in simple **Urdu / Roman Urdu / English**. Every number it writes
+   is checked against the facts; if anything does not match, hand-written templates are used. The advice is then
+   **read aloud** in Urdu.
+6. "I irrigated", a daily reminder and a day-by-day **field diary** keep the advice accurate over the season.
 
-This is a **decision-support advisory**, not an automatic irrigation controller. NDVI shows crop vigour, not soil moisture.
+This is **decision support**, not an irrigation controller. NDVI shows crop vigour, not soil moisture.
 
-## Status
-Under construction. See [PROGRESS.md](PROGRESS.md) for the current state and next steps.
+## Try it in one minute
+1. Start the app (below) and open it.
+2. Continue as guest, then tap **Try a sample field**. It opens in under a second: the server analyses the sample
+   fields at start-up and every 3 hours, so the demo never waits for satellite reads.
+3. Tap **Listen** to hear the advice, switch language in the menu, and scroll to the water chart and field diary.
+
+## How it works
+```mermaid
+flowchart LR
+  A[Field drawn on map] --> B[Sentinel-2 scenes<br/>Earth Search STAC]
+  B --> C[Cloud / haze cleaning<br/>NDVI history + zones]
+  A --> D[Open-Meteo weather<br/>ET0, rain, forecast]
+  D --> E[FAO-56 soil-water balance<br/>+ farmer's irrigations]
+  C --> F[Rules R1–R6<br/>status, confidence, reasons]
+  E --> F
+  F --> G[Facts]
+  G --> H[Templates]
+  G --> I[Gemini / Groq wording<br/>numbers checked]
+  H --> J[Urdu advice + voice]
+  I --> J
+```
+
+**Why the advice can be trusted**
+- Every number in the advice comes from the computed facts; AI wording that adds or changes a number is rejected.
+- If the app does not know the irrigation history, it **asks** ("When did you last irrigate?") instead of guessing a
+  watering date.
+- Each result carries a confidence level (image age, field size, weather availability, known history).
+- Urdu text and voice are checked to contain no English words.
+
+## What we have verified
+See [docs/validation.md](docs/validation.md) for details and for what is **not** yet validated.
+- NDVI values match our independent feasibility test (e.g. 22 Aug: 0.6426 vs 0.643); a hazy scene is flagged automatically.
+- Speed: first analysis of a new field 40–60 s (satellite reads from AWS us-west-2); same field later the same day
+  under 1 s; sample fields about 0.2 s.
+- 161 automated backend tests (rules, water balance, zones, AI checks, voice, accounts), run offline in CI.
+
+## Limits (honest)
+- Sentinel-2 pixels are 10 m: fields under about 2 acres have few pixels, and many Punjab plots are about 1 acre.
+- Crop factors and soil water capacity are textbook FAO-56 values, not yet calibrated locally; no farmer field trial yet.
+- Canal turns (warabandi) are not modelled yet.
+- The daily reminder fires while the app is open (or the next time it is opened); no server push yet.
+
+## Run it
+Requirements: Python 3.12+ and Node.js 20+. API keys are optional (without them: template wording and browser voice).
+
+**One container (app + API on port 8000):**
+```bash
+docker build -t fasal-nigehbaan .
+docker run -p 8000:8000 --env-file .env -v fasal-data:/app/backend/storage -v fasal-cache:/app/backend/cache fasal-nigehbaan
+```
+
+**Development:**
+1. Backend: see [backend/README.md](backend/README.md) — `uvicorn app.main:app --reload --port 8000`
+2. Frontend: see [frontend/README.md](frontend/README.md) — `npm install && npm run dev`, then open http://localhost:5173
+3. Optional: copy `.env.example` to `.env` and add keys. Never commit `.env`.
+
+To serve the built app from the backend (http://localhost:8000), run `npm --prefix frontend run build` first.
 
 ## Repository layout
 ```
-backend/    Python FastAPI service (satellite, weather, water balance, rules, advisory, TTS, cache)
-frontend/   React + Vite + Leaflet web app
-docs/       Design notes, validation results, pitch material
+backend/    FastAPI service: satellite, weather, water balance, rules, advice, voice, accounts, cache (+ tests)
+frontend/   React + Vite + Leaflet web app (Urdu / Roman Urdu / English, phone-first)
+docs/       Validation notes, demo script, screenshots
 ```
 
-## Branching workflow
-See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: never commit straight to `main`; work on a `feature/*` branch, open a pull request into `develop`; `develop` is merged into `main` only for tested, demo-ready releases.
-
-## Setup
-Requirements: Python 3.12+ and Node.js 20+.
-1. Backend: see [backend/README.md](backend/README.md). Run with `uvicorn app.main:app --reload --port 8000`.
-2. Frontend: see [frontend/README.md](frontend/README.md). Run with `npm install && npm run dev`, then open http://localhost:5173.
-3. Optional: copy `.env.example` to `.env` and fill in API keys. Never commit `.env`.
+## Team workflow
+See [CONTRIBUTING.md](CONTRIBUTING.md): work on `feature/*` branches, pull requests into `develop`; `main` holds
+tested, demo-ready releases. Progress log: [PROGRESS.md](PROGRESS.md).
 
 ## Credits and external services
 The hackathon rules require every external API, dataset and library to be disclosed.

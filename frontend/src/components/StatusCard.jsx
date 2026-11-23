@@ -1,13 +1,28 @@
 import { useEffect, useState } from 'react'
 import { shortDate, t } from '../lib/i18n'
 import { speak, stopSpeaking } from '../lib/speech'
+import { todayIso } from '../lib/storage'
 import Icon from './Icon'
 
 const ICON = { green: 'check', yellow: 'alert', red: 'alert' }
 
+/** Irrigation history unknown: ask for the last irrigation date right on the card. */
+function AskLastIrrigation({ lang, sowingDate, onSave }) {
+  const [day, setDay] = useState('')
+  return (
+    <form className="ask-irrigation" onSubmit={(e) => { e.preventDefault(); if (day) onSave(day) }}>
+      <label>
+        <span className="label">{t('askLastIrrigation', lang)}</span>
+        <input type="date" value={day} min={sowingDate || undefined} max={todayIso()} onChange={(e) => setDay(e.target.value)} />
+      </label>
+      <button className="btn btn-primary" type="submit" disabled={!day}>{t('save', lang)}</button>
+    </form>
+  )
+}
+
 function IrrigateBy({ facts, lang }) {
   const action = facts.action
-  if (!action) return null
+  if (!action || action === 'ask_last_irrigation') return null
   let value
   if (action === 'irrigate_now') value = t('today', lang)
   else if (action === 'no_irrigation_this_week') value = t('noWaterWeek', lang)
@@ -22,7 +37,7 @@ function IrrigateBy({ facts, lang }) {
   )
 }
 
-export default function StatusCard({ result, advice, lang, improving, onIrrigated, irrigatedToday }) {
+export default function StatusCard({ result, advice, lang, improving, onIrrigated, irrigatedToday, sowingDate, onLastIrrigation }) {
   const [speaking, setSpeaking] = useState(false)
   const [preparing, setPreparing] = useState(false)
   const [voiceMsg, setVoiceMsg] = useState('')
@@ -59,6 +74,9 @@ export default function StatusCard({ result, advice, lang, improving, onIrrigate
       </div>
 
       <IrrigateBy facts={facts} lang={lang} />
+      {facts.action === 'ask_last_irrigation' && (
+        <AskLastIrrigation lang={lang} sowingDate={sowingDate} onSave={onLastIrrigation} />
+      )}
 
       <p className={`advice-text ${isUrdu ? 'urdu' : ''}`} dir={isUrdu ? 'rtl' : 'ltr'}>
         {a.text.startsWith(a.headline) ? a.text.slice(a.headline.length).trim() : a.text}

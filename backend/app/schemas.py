@@ -34,6 +34,23 @@ class AnalyzeRequest(BaseModel):
         None, description="Analyse as if it were this date (Season Replay). Defaults to today.")
 
 
+class SignUpRequest(BaseModel):
+    name: str = Field(..., max_length=80)
+    identifier: str = Field(..., max_length=120, description="Phone number or email")
+    password: str = Field(..., max_length=200)
+
+
+class LogInRequest(BaseModel):
+    identifier: str = Field(..., max_length=120)
+    password: str = Field(..., max_length=200)
+
+
+class ResetRequest(BaseModel):
+    identifier: str = Field(..., max_length=120)
+    code: str = Field(..., max_length=40, description="Recovery code shown at sign-up")
+    password: str = Field(..., max_length=200)
+
+
 class TTSRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=config.TTS_MAX_CHARS)
     lang: Literal["ur", "en"] = "ur"
