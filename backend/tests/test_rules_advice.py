@@ -207,3 +207,9 @@ def test_unknown_history_still_flags_crop_stress():
     w["start"]["history_unknown"] = True
     f = run(n=ndvi([0.7, 0.72, 0.5]), w=w)
     assert f["status"] == "yellow" and "vigour_falling" in codes(f)
+
+
+def test_vigour_drop_right_after_sowing_is_ignored():
+    """In the first stage NDVI shows the previous crop and land preparation, not this crop."""
+    f = run(n=ndvi([0.7, 0.72, 0.5]), w=wb(days_until=None, stage="initial"))
+    assert "vigour_falling" not in codes(f)

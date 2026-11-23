@@ -34,6 +34,17 @@ class AnalyzeRequest(BaseModel):
         None, description="Analyse as if it were this date (Season Replay). Defaults to today.")
 
 
+class ReplayRequest(BaseModel):
+    """Season Replay: compare the app's advice with a fixed habit schedule over a season."""
+    polygon: PolygonIn
+    crop: Crop
+    sowing_date: date
+    soil: Soil = "loam"
+    end_date: date | None = Field(None, description="Last day to replay (default: today, or the season's end)")
+    every_days: int | None = Field(None, ge=5, le=30, description="Habit schedule: irrigate every N days (default: typical for the crop)")
+    depth_mm: float = Field(75, ge=25, le=150, description="Water applied per irrigation (typical flood: 75 mm)")
+
+
 class SignUpRequest(BaseModel):
     name: str = Field(..., max_length=80)
     identifier: str = Field(..., max_length=120, description="Phone number or email")

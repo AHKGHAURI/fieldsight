@@ -13,6 +13,7 @@ import { m2ToAcres, polygonAreaM2 } from './lib/geo'
 import { getSession, logOut } from './lib/auth'
 import { CROP_NAMES, LANGS, t } from './lib/i18n'
 import FieldDiary from './components/FieldDiary'
+import SeasonReplay from './components/SeasonReplay'
 import { addEntry, makeEntry } from './lib/diary'
 import { addIrrigation } from './lib/irrigation'
 import { DEFAULT_REMINDER, fieldsToCheck, maybeRemind, registerWorker } from './lib/reminder'
@@ -45,7 +46,8 @@ function Workspace({ session, settings, setSettings, onLogout }) {
     document.addEventListener('visibilitychange', onVisible)
     return () => { alive = false; document.removeEventListener('visibilitychange', onVisible) }
   }, [session])
-  const [view, setView] = useState(initialView) // home | fields | dashboard | about
+  const [view, setView] = useState(initialView) // home | fields | dashboard | about | replay
+  const [replayEnd, setReplayEnd] = useState(null) // past season end (replay samples); null = up to today
   const [menuOpen, setMenuOpen] = useState(false)
   const [field, setField] = useState(emptyField)
   const [result, setResult] = useState(null)
@@ -92,6 +94,15 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const [samples, setSamples] = useState([])
   useEffect(() => { getSamples().then(setSamples).catch(() => setSamples([])) }, [])
   const openSample = (s) => {
+    if (s.replay) { // a past season: straight into Season Replay
+      runId.current++
+      setField({ id: `sample-${s.id}`, name: s.name[lang] ?? s.name.en, polygon: s.polygon, crop: s.crop,
+                 sowingDate: s.sowingDate, soil: s.soil, irrigations: [] })
+      setResult(null)
+      setReplayEnd(s.replay.endDate)
+      setView('replay')
+      return
+    }
     const id = `sample-${s.id}`
     const saved = fields.find((f) => f.id === id)
     openField(saved ?? { id, name: s.name[lang] ?? s.name.en, polygon: s.polygon, crop: s.crop, sowingDate: s.sowingDate,
@@ -188,7 +199,8 @@ function Workspace({ session, settings, setSettings, onLogout }) {
     : null
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
-  const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: field.name, about: t('about', lang) }[view]
+  const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: field.name, about: t('about', lang),
+                      replay: t('replayTitle', lang) }[view]
   const hello = session.guest ? t('guestUser', lang) : t('greeting', lang, { name: session.name })
 
   return (
@@ -212,6 +224,11 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           </div>
 
           <aside className="float-panel" dir={langDir}>
+            {view === 'replay' && (
+              <SeasonReplay field={field} endDate={replayEnd} lang={lang}
+                            onBack={() => (result ? setView('dashboard') : newField())} />
+            )}
+
             {view === 'about' && <About lang={lang} onBack={() => setView(result ? 'dashboard' : 'home')} />}
 
             {view === 'fields' && (
@@ -285,6 +302,11 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                           onIrrigated={onIrrigated} irrigatedToday={irrigatedToday}
                           sowingDate={field.sowingDate} onLastIrrigation={onLastIrrigation} />
               {note && <p className="ok small">{note}</p>}
+              {field.crop && field.sowingDate && (
+                <button className="btn replay-btn" onClick={() => { setReplayEnd(null); setView('replay') }}>
+                  <Icon name="chart" size={18} /> {t('replayButton', lang)}
+                </button>
+              )}
               {busy && <p className="muted small">{t('analyzing', lang)}</p>}
               {error && <p className="error">{error}</p>}
 

@@ -218,6 +218,22 @@ Resume point: read the latest entry, then "Next steps".
 - Next: Season Replay screen (P2), edge-pixel trimming, water-saved metric, deploy a public URL, replace the sample
   with a real farmer's field.
 
+## 2026-11-24 — Season Replay (P2), same branch, local only
+- `/api/replay` (`replay.py`, `waterbalance.simulate_season`): season from sowing to end day by day with observed
+  weather; policy "app" (irrigate when deficit reaches RAW) vs "fixed" (every N days, per-crop default in
+  crops.json `habit_interval_days`: wheat 21, sugarcane 14, cotton 15, maize 12, rice 7). Same depth per irrigation
+  (default 75 mm); reports irrigations, water, water lost below roots, stress days, m³ saved, weekly snapshots.
+  Weekly NDVI warnings re-clean the series truncated at each week (no future images). Daily-cached.
+- Rule fix found by the replay: NDVI drops in the initial stage are ignored (previous crop / land preparation).
+  `RESULT_VERSION` 4.
+- New sample "last season's wheat" (real 1.6-acre field, wheat signature in NDVI: cleared early Dec 2025, peak
+  0.72 early Mar, 0.30 late Apr). Replay: app 3 irrigations vs 21-day habit 6; 0 vs 6 stress days; 225 mm /
+  ~1,450 m³ saved. Warmed at start-up with the sugarcane sample.
+- Frontend: Season Replay screen (summary, 3 stats, debounced sliders, soil-water chart app vs habit, crop-health
+  chart with warnings, weekly list, limits), dashboard button, replay sample opens straight into it. Urdu: 199
+  strings, no Latin letters; Urdu replay screen checked in the browser.
+- Tests: 171 pass. First real replay ~9 s; cached ~1–2 s.
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

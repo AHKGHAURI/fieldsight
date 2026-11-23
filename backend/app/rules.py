@@ -21,6 +21,8 @@ R5_STALE_DAYS = 10
 MEDIUM_AGE_DAYS = 5          # data older than this is "medium" confidence
 MIN_CONFIDENT_PIXELS = 50    # fewer clear pixels -> at most medium confidence
 RIPENING_STAGE = "late-season"
+# Right after sowing NDVI shows the previous crop, residue and land preparation, not this crop
+INITIAL_STAGE = "initial"
 
 _CONF = ["low", "medium", "high"]
 
@@ -96,7 +98,8 @@ def evaluate(today: date, field_id: str, crop: str | None, ndvi: dict | None, zo
     stage = wb["stage"] if wb else None
     drop = ndvi_drop(ndvi["series"]) if ndvi else None
     beyond_season = bool(wb and wb.get("beyond_season"))
-    if drop and drop["drop"] > R2_NDVI_DROP and stage != RIPENING_STAGE and not beyond_season:
+    if (drop and drop["drop"] > R2_NDVI_DROP and stage not in (RIPENING_STAGE, INITIAL_STAGE)
+            and not beyond_season):
         status = _raise(_raise(status, YELLOW), RED if r1 else YELLOW)
         reasons.append({"code": "vigour_falling", "drop": drop["drop"], "days": drop["days"]})
 

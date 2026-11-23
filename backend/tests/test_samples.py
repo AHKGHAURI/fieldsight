@@ -5,13 +5,16 @@ from fastapi.testclient import TestClient
 
 from app import samples
 from app.main import app
-from app.schemas import AnalyzeRequest
+from app.schemas import AnalyzeRequest, ReplayRequest
 
 
 def test_every_sample_is_a_valid_analysis_request():
     assert samples.SAMPLES
     for s in samples.SAMPLES:
-        AnalyzeRequest(**samples.as_request(s))
+        if s.get("replay"):
+            ReplayRequest(**samples.as_replay_request(s))
+        else:
+            AnalyzeRequest(**samples.as_request(s))
         assert set(s["name"]) == {"ur", "roman_ur", "en"}
 
 
@@ -24,10 +27,10 @@ def test_samples_endpoint_lists_them():
 def test_warm_loop_analyses_each_sample_once_then_stops():
     seen, stop = [], threading.Event()
 
-    def fake_analyze(req):
+    def fake_run(req):
         seen.append(req.crop)
         if len(seen) == len(samples.SAMPLES):
             stop.set()
 
-    samples.warm_loop(fake_analyze, stop)
+    samples.warm_loop(fake_run, fake_run, stop)
     assert seen == [s["crop"] for s in samples.SAMPLES]

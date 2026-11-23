@@ -16,6 +16,8 @@ We only list checks we actually ran. Source: [PROGRESS.md](../PROGRESS.md) (date
 | Urdu purity | Speech-to-text of generated audio (auto-detect, not forced Urdu) + a Latin-letter check on all Urdu strings | No English heard; 163 interface strings contain no English letters |
 | Rules | 23 rule and advice tests (healthy, irrigate now/soon, rain coming, crop stress, weak zone, stale image, unknown irrigation history…) | All pass |
 | Water balance | Tests: hot dry week, 20 mm rain resets/reduces depletion, irrigation logged today refills today | All pass |
+| Season Replay | Real wheat field, season Dec 2025–Apr 2026, observed weather; tests for the simulation, rain, stress days, no future images | App 3 irrigations vs 21-day habit 6; 0 vs 6 stress days; 36 vs 217 mm lost |
+| False early-season warning | Replay flagged "crop health falling" on 5–10 Dec: the previous crop being cleared | Rule fixed: NDVI drops in the first growth stage are ignored (live advice and replay) |
 | Unknown irrigation history | Real sample field, no irrigation logged | Asks "When did you last irrigate?" (low confidence) instead of a false "irrigate today"; after answering → "not this week", high confidence |
 
 ## Not yet validated (and how we would do it)
@@ -28,7 +30,12 @@ We only list checks we actually ran. Source: [PROGRESS.md](../PROGRESS.md) (date
 | Urdu voice naturalness | Machine voice may sound odd to villagers | Play to 3–5 native speakers |
 | Small fields | Many Punjab plots are ~1 acre (≈ 40 Sentinel-2 pixels) | Recommend grouping adjacent plots of the same crop; show lower confidence |
 
-## Sample field
-The sample ("Try a sample field") is a real field near Faisalabad traced on Esri imagery (2.2 acres). Its crop is
+## Sample fields
+"Sample: last season's wheat" is a real 1.6-acre field near Faisalabad. Its crop and dates come from its NDVI curve
+(previous crop cleared early Dec 2025, peak 0.72 in early March, down to 0.30 by late April), not from the farmer.
+The habit intervals used for comparison (wheat 21 days, sugarcane 14, cotton 15, maize 12, rice 7) are our
+assumptions for Punjab and are adjustable in the app.
+
+The other sample ("Sample: sugarcane") is a real field near Faisalabad traced on Esri imagery (2.2 acres). Its crop is
 inferred from its year-round green NDVI (sugarcane); sowing and last irrigation dates are illustrative, not a
-farmer's statement. Replace it with a real farmer's field in `backend/app/data/samples.json` when available.
+farmer's statement. Replace both with a real farmer's fields in `backend/app/data/samples.json` when available.

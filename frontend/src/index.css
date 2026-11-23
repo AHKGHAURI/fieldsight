@@ -302,3 +302,26 @@ button { font: inherit; color: inherit; }
 .sample-try .btn { justify-content: flex-start; }
 .about details summary { cursor: pointer; font-weight: 700; margin-top: 8px; }
 .about .credits { font-size: 0.85rem; color: var(--muted); }
+
+/* Season Replay */
+.replay { display: flex; flex-direction: column; gap: 12px; }
+.replay-btn { align-self: stretch; justify-content: center; }
+.replay-hero { padding: 14px; border-radius: 16px; background: var(--soft); display: flex; flex-direction: column; gap: 4px; }
+.replay-hero.win { background: var(--green-bg); }
+.replay-headline { margin: 0; font-weight: 800; font-size: 1.02rem; line-height: 1.5; }
+.replay-water { margin: 4px 0 0; font-size: 1.6rem; color: var(--ok); }
+.replay-water .muted { font-size: 0.95rem; }
+.replay-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.replay-stat { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.replay-stat .label { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+.replay-stat .pair { display: flex; align-items: baseline; gap: 6px; font-size: 1.15rem; }
+.replay-stat .good { color: var(--ok); } .replay-stat .muted-b { color: var(--ink); }
+.replay-stat .pair .muted { font-size: 0.75rem; }
+.replay-legend { grid-column: 1 / -1; margin: 0; }
+.replay-controls { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.replay-controls label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; font-weight: 700; }
+.replay-controls input[type=range] { width: 100%; accent-color: var(--brand); }
+.replay-weeks { list-style: none; margin: 0; padding: 0; }
+.replay-weeks li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.replay-limits summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+.replay-limits ul { font-size: 0.85rem; color: var(--muted); padding-inline-start: 18px; }

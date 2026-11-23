@@ -28,16 +28,25 @@ def as_request(sample: dict) -> dict:
     }
 
 
-def warm_loop(analyze, stop: threading.Event) -> None:
-    """Analyse every sample now and then every WARM_EVERY_S, until the server stops."""
-    from .schemas import AnalyzeRequest
+def as_replay_request(sample: dict) -> dict:
+    """The body the app sends for a replay sample's Season Replay (default habit interval and depth)."""
+    return {"polygon": sample["polygon"], "crop": sample["crop"], "sowing_date": sample["sowingDate"],
+            "soil": sample["soil"], "end_date": sample["replay"]["endDate"]}
+
+
+def warm_loop(analyze, replay, stop: threading.Event) -> None:
+    """Analyse (or replay) every sample now and then every WARM_EVERY_S, until the server stops."""
+    from .schemas import AnalyzeRequest, ReplayRequest
 
     while True:
         for s in SAMPLES:
             if stop.is_set():
                 return
             try:
-                analyze(AnalyzeRequest(**as_request(s)))
+                if s.get("replay"):
+                    replay(ReplayRequest(**as_replay_request(s)))
+                else:
+                    analyze(AnalyzeRequest(**as_request(s)))
                 log.info("sample %s warm", s["id"])
             except Exception:  # a failed warm-up must never affect the server
                 log.exception("warming sample %s failed", s["id"])

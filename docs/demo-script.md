@@ -21,16 +21,26 @@ are in English."
 - "AI only rewrites computed facts. If it changes a number, we throw it away and use our own text."
 - "If we don't know when you last irrigated, we ask instead of guessing." (Show the question on a field with no history.)
 
-**4. Over the season (30 s)**
+**4. Season Replay: the proof (45 s)**
+- Back → **Sample: last season's wheat**. "This is a real field near Faisalabad. We replayed last season with the
+  weather that actually happened."
+- Read the green card: "Following the app: 3 irrigations. Watering every 21 days: 6. About 1,450 m³ saved."
+- Point at the chart: the grey habit line crosses the 'needs water' line twice — the crop was thirsty; the red app
+  line waters just in time.
+- Move the habit slider to 14 days: "no stress now, but 9 irrigations and most of the water drains below the roots."
+
+**5. Over the season (20 s)**
 - Field diary: one entry per day, a 30-day colour strip, kept per crop season.
 - Daily reminder at the farmer's chosen time.
 
-**5. Close (15 s)**
+**6. Close (15 s)**
 "Free satellite data, UN FAO water science, and advice spoken in the farmer's own language: it works on any phone
 browser today."
 
 **Likely judge questions**
 - *How accurate is it?* → docs/validation.md: what we checked and what is not validated yet.
 - *Small fields?* → 10 m pixels; under ~2 acres confidence drops; group adjacent plots.
+- *Isn't the replay a best case?* → Yes: it uses real weather instead of forecasts and assumes the farmer acts the
+  same day; we say so on the screen. The habit interval is a slider, so any schedule can be compared.
 - *Cost?* → Sentinel-2 and Open-Meteo are free; AI wording and voice have free tiers and fall back to templates and
   the phone's own voice.

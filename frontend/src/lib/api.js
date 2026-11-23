@@ -61,3 +61,21 @@ export async function getSpeech(text, lang, sig) {
 
 /** Sample fields for "Try a sample field" (the server keeps them analysed, so they open instantly). */
 export const getSamples = () => request('/api/samples').then((r) => r.samples ?? [])
+
+/**
+ * Season Replay: the season day by day with real weather, the app's advice vs irrigating every N days.
+ * Leave everyDays / depthMm undefined for the crop's typical habit and a 75 mm flood (the cached default).
+ */
+export const replaySeason = ({ field, endDate, everyDays, depthMm }) =>
+  request('/api/replay', {
+    method: 'POST',
+    body: JSON.stringify({
+      polygon: field.polygon,
+      crop: field.crop,
+      sowing_date: field.sowingDate,
+      soil: field.soil || 'loam',
+      ...(endDate ? { end_date: endDate } : {}),
+      ...(everyDays ? { every_days: everyDays } : {}),
+      ...(depthMm ? { depth_mm: depthMm } : {}),
+    }),
+  })

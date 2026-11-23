@@ -24,13 +24,14 @@ from .zones import analyze_zones
 from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize_polygon
 from .health import cached_checks
 from .ratelimit import limit
+from .replay import replay_season
 from .signing import sign_advice, verify
 from .satellite import SatelliteError, ndvi_series
-from .schemas import AdviceRequest, AnalyzeRequest, LogInRequest, ResetRequest, SignUpRequest, TTSRequest
+from .schemas import AdviceRequest, AnalyzeRequest, LogInRequest, ReplayRequest, ResetRequest, SignUpRequest, TTSRequest
 from .tts import TTSError, synthesize
 from .tts import available as tts_available
 from .water import weather_and_balance
-from .waterbalance import WaterBalanceError
+from .waterbalance import CROPS, WaterBalanceError
 from .weather import WeatherError
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -55,7 +56,7 @@ async def lifespan(_app):
     if config.CACHE_PRUNE:
         threading.Thread(target=_housekeeping, args=(stop,), daemon=True, name="cache-cleanup").start()
     if config.WARM_SAMPLES:  # sample fields answer instantly in demos (see samples.py)
-        threading.Thread(target=samples.warm_loop, args=(analyze, stop), daemon=True, name="warm-samples").start()
+        threading.Thread(target=samples.warm_loop, args=(analyze, replay, stop), daemon=True, name="warm-samples").start()
     yield
     stop.set()
 
@@ -87,7 +88,7 @@ async def log_requests(request, call_next):
 
 analysis_slots = threading.BoundedSemaphore(max(1, config.MAX_CONCURRENT_ANALYSES))
 daily_cache = DailyCache(config.CACHE_DIR)
-RESULT_VERSION = "3"  # 2: irrigation logged today counts; 3: ask for last irrigation when unknown
+RESULT_VERSION = "4"  # 3: ask for last irrigation when unknown; 4: ignore NDVI drops right after sowing
 scene_cache = SceneCache(config.CACHE_DIR)
 advice_cache = AdviceCache(config.CACHE_DIR, ttl_s=24 * 3600)
 MAX_SEASON_AGE_DAYS = 400
@@ -207,6 +208,41 @@ def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
     return Response(content=png, media_type="image/png",
                     headers={"X-Bounds": ",".join(map(str, bounds)), "Cache-Control": "public, max-age=86400",
                              "Access-Control-Expose-Headers": "X-Bounds"})
+
+
+@app.post("/api/replay", dependencies=[Depends(limit("analyze"))])
+def replay(req: ReplayRequest):
+    """Season Replay: the season again, day by day, with real weather: the app's advice vs irrigating every N days."""
+    try:
+        polygon = normalize_polygon(req.polygon.model_dump())
+    except FieldGeometryError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if area_m2(polygon) / 10_000 > config.MAX_FIELD_HECTARES:
+        raise HTTPException(status_code=422, detail="Field is too large")
+    real_today = today_pk()
+    end = min(req.end_date or real_today, real_today)
+    if req.sowing_date >= end:
+        raise HTTPException(status_code=422, detail="Sowing date must be before the replay end date")
+    if req.sowing_date < real_today - timedelta(days=MAX_SEASON_AGE_DAYS):
+        raise HTTPException(status_code=422, detail="Sowing date is more than 400 days ago")
+
+    key = "replay_" + hashlib.sha1((RESULT_VERSION + req.model_dump_json() + end.isoformat()).encode()).hexdigest()[:16]
+    cached = daily_cache.get(key)
+    if cached:
+        return cached
+    if not analysis_slots.acquire(timeout=config.ANALYSIS_QUEUE_TIMEOUT_S):
+        raise HTTPException(status_code=503, detail="The server is busy; please try again in a minute",
+                            headers={"Retry-After": "30"})
+    try:
+        every = req.every_days or CROPS[req.crop]["habit_interval_days"]
+        result = replay_season(polygon, req.crop, req.sowing_date, req.soil, end, every, req.depth_mm)
+    except (SatelliteError, WeatherError, WaterBalanceError) as exc:
+        log.warning("replay failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Satellite or weather data unavailable; try again later") from exc
+    finally:
+        analysis_slots.release()
+    daily_cache.put(key, result)
+    return result
 
 
 @app.get("/api/samples")

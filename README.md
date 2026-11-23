@@ -24,6 +24,25 @@ every field, and most advisory apps are in English or need typing.
    is checked against the facts; if anything does not match, hand-written templates are used. The advice is then
    **read aloud** in Urdu.
 6. "I irrigated", a daily reminder and a day-by-day **field diary** keep the advice accurate over the season.
+7. **Season Replay** runs a whole season again, day by day with the weather that actually happened, and compares
+   the app's advice with watering on a fixed habit.
+
+## Season Replay: proof, not a promise
+A real wheat field near Faisalabad, last season (sown ~5 Dec 2025, harvested April 2026, both read from its
+satellite crop-health curve), replayed with that season's weather:
+
+| | Following the app | Watering every 21 days (typical habit) |
+|---|---:|---:|
+| Irrigations | **3** | 6 |
+| Days the crop was short of water | **0** | 6 |
+| Water lost below the roots | **36 mm** | 217 mm |
+
+**3 fewer irrigations, about 1,450 m³ (225 mm) of water saved on a 1.6-acre field, and no water stress.** The habit
+interval and the water per irrigation are sliders, so judges can test any schedule (e.g. every 14 days: no stress,
+but 9 irrigations and 437 mm lost). Weekly crop-health warnings use only images available up to that week.
+Limits: real weather stands in for forecasts (a best case), and the farmer is assumed to irrigate the day the app says.
+
+<p align="center"><img src="docs/images/replay-summary.jpg" width="380" alt="Season Replay summary"> <img src="docs/images/replay-chart.jpg" width="380" alt="Season Replay soil-water chart: following the app vs a 21-day habit"></p>
 
 This is **decision support**, not an irrigation controller. NDVI shows crop vigour, not soil moisture.
 
@@ -32,6 +51,7 @@ This is **decision support**, not an irrigation controller. NDVI shows crop vigo
 2. Continue as guest, then tap **Try a sample field**. It opens in under a second: the server analyses the sample
    fields at start-up and every 3 hours, so the demo never waits for satellite reads.
 3. Tap **Listen** to hear the advice, switch language in the menu, and scroll to the water chart and field diary.
+4. Back on the start screen, tap **Sample: last season's wheat** to open its Season Replay, and move the sliders.
 
 ## How it works
 ```mermaid
@@ -61,7 +81,7 @@ See [docs/validation.md](docs/validation.md) for details and for what is **not**
 - NDVI values match our independent feasibility test (e.g. 22 Aug: 0.6426 vs 0.643); a hazy scene is flagged automatically.
 - Speed: first analysis of a new field 40–60 s (satellite reads from AWS us-west-2); same field later the same day
   under 1 s; sample fields about 0.2 s.
-- 161 automated backend tests (rules, water balance, zones, AI checks, voice, accounts), run offline in CI.
+- 171 automated backend tests (rules, water balance, Season Replay, zones, AI checks, voice, accounts), run offline in CI.
 
 ## Limits (honest)
 - Sentinel-2 pixels are 10 m: fields under about 2 acres have few pixels, and many Punjab plots are about 1 acre.
