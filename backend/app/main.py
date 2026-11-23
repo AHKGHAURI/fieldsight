@@ -6,11 +6,12 @@ from datetime import date, timedelta
 
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .cache import AdviceCache, DailyCache, SceneCache
+from .clock import today_pk
 from .advisor import build_all
 from .llm import build_advice_llm
 from .llm import providers as llm_providers
@@ -19,6 +20,8 @@ from .rules import evaluate
 from .zones import analyze_zones
 from .geo import SQ_M_PER_ACRE, FieldGeometryError, area_m2, field_id, normalize_polygon
 from .health import run_checks
+from .ratelimit import limit
+from .signing import sign_advice, verify
 from .satellite import SatelliteError, ndvi_series
 from .schemas import AdviceRequest, AnalyzeRequest, TTSRequest
 from .tts import TTSError, synthesize
@@ -73,9 +76,12 @@ def ndvi_image(field_id: str = Query(..., pattern=r"^[0-9a-f]{16}$"),
                              "Access-Control-Expose-Headers": "X-Bounds"})
 
 
-@app.post("/api/tts")
+@app.post("/api/tts", dependencies=[Depends(limit("tts"))])
 def tts(req: TTSRequest):
-    """Speak advice text (Urdu or English) as WAV audio. Cached: the same text is only synthesised once."""
+    """Speak advice text (Urdu or English) as WAV audio. Cached: the same text is only synthesised once.
+    Only advice written by this server is spoken: `sig` must be the signature sent with that advice."""
+    if config.TTS_REQUIRE_SIGNATURE and not verify(req.text, req.lang, req.sig):
+        raise HTTPException(status_code=403, detail="Voice is only available for advice from this app")
     if not tts_available():
         raise HTTPException(status_code=503, detail="No text-to-speech provider configured")
     try:
@@ -88,7 +94,7 @@ def tts(req: TTSRequest):
                              "Access-Control-Expose-Headers": "X-TTS-Model, X-TTS-Cached"})
 
 
-@app.post("/api/advice")
+@app.post("/api/advice", dependencies=[Depends(limit("advice"))])
 def advice(req: AdviceRequest):
     """Reword already-computed facts with the LLM (checked; template fallback). Lets the app show the
     template advice instantly and swap in the LLM wording when it arrives. Cached per facts for a day,
@@ -98,16 +104,16 @@ def advice(req: AdviceRequest):
     cache_key = hashlib.sha1(req.model_dump_json().encode()).hexdigest()[:16]
     cached = advice_cache.get(cache_key)
     if cached is not None:
-        return cached
+        return sign_advice(cached)
     try:
         result = build_advice_llm(facts) if llm_providers() else build_all(facts)
     except (KeyError, ValueError, TypeError) as exc:  # unknown reason code / malformed parameters
         raise HTTPException(status_code=422, detail=f"Invalid facts: {exc}") from exc
     advice_cache.put(cache_key, result)
-    return result
+    return sign_advice(result)
 
 
-@app.post("/api/analyze")
+@app.post("/api/analyze", dependencies=[Depends(limit("analyze"))])
 def analyze(req: AnalyzeRequest):
     """Analyse a field: satellite NDVI + zones + weather + water balance -> status, confidence and advice.
 
@@ -123,7 +129,7 @@ def analyze(req: AnalyzeRequest):
         raise HTTPException(status_code=422,
                             detail=f"Field is too large ({area / 10_000:.0f} ha); limit is {config.MAX_FIELD_HECTARES:.0f} ha")
 
-    real_today = date.today()
+    real_today = today_pk()
     if req.as_of_date and req.as_of_date > real_today:
         raise HTTPException(status_code=422, detail="as_of_date is in the future")
     if req.as_of_date and req.as_of_date < real_today - timedelta(days=MAX_SEASON_AGE_DAYS):
@@ -148,6 +154,7 @@ def analyze(req: AnalyzeRequest):
     cached = daily_cache.get(cache_key)
     if cached:
         cached["cached"] = True
+        cached["advice"] = sign_advice(cached["advice"])
         return cached
 
     irrigations = [{"date": e.date.isoformat(), "depth_mm": e.depth_mm} for e in req.irrigations]
@@ -212,4 +219,4 @@ def analyze(req: AnalyzeRequest):
     # Don't freeze an incomplete result for the whole day
     if not errors and not (ndvi and ndvi["timing"]["scenes_failed"]):
         daily_cache.put(cache_key, result)
-    return result
+    return dict(result, advice=sign_advice(result["advice"]))

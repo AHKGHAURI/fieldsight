@@ -37,6 +37,7 @@ class AnalyzeRequest(BaseModel):
 class TTSRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=config.TTS_MAX_CHARS)
     lang: Literal["ur", "en"] = "ur"
+    sig: str | None = Field(None, max_length=64, description="Signature from the advice (advice[lang].sig)")
 
 
 class Reason(BaseModel, extra="allow"):

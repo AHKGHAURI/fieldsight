@@ -37,6 +37,7 @@ from shapely.geometry import shape  # noqa: E402
 
 from . import config  # noqa: E402
 from .cache import SceneCache, SearchCache  # noqa: E402
+from .clock import today_pk  # noqa: E402
 from .geo import field_id as make_field_id  # noqa: E402
 from .timeseries import clean_series, summarize  # noqa: E402
 
@@ -181,7 +182,7 @@ def ndvi_series(polygon: dict, days_back: int, today: date | None = None,
     "_latest_array" / "_latest_meta" (not JSON; the caller removes them).
     """
     t0 = time.perf_counter()
-    today = today or date.today()
+    today = today or today_pk()
     cache = cache or SceneCache(config.CACHE_DIR)
     search_cache = search_cache or SearchCache(config.CACHE_DIR, config.S2_SEARCH_CACHE_TTL_S)
     fid = make_field_id(polygon)

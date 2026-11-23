@@ -44,7 +44,7 @@ export default function StatusCard({ result, advice, lang, improving, onIrrigate
     const voiceLang = lang === 'en' ? 'en' : 'ur'
     setVoiceMsg('')
     setPreparing(true)
-    const how = await speak(advice[voiceLang].text, voiceLang, { onEnd: () => setSpeaking(false) })
+    const how = await speak(advice[voiceLang].text, voiceLang, { onEnd: () => setSpeaking(false), sig: advice[voiceLang].sig })
     setPreparing(false)
     if (how) setSpeaking(true)
     else setVoiceMsg(t('noVoice', lang))

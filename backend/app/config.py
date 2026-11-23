@@ -34,6 +34,24 @@ TTS_TIMEOUT_S = float(os.getenv("TTS_TIMEOUT_S", "60"))
 # Set to "false" to always use the hand-written templates (e.g. if the Urdu reviewer prefers them)
 ADVICE_USE_LLM = os.getenv("ADVICE_USE_LLM", "true").strip().lower() in ("1", "true", "yes")
 
+# Abuse / cost protection. Limits are "requests/seconds" per client (0/... = no limit).
+def _rate(name: str, default: str) -> tuple[int, float]:
+    n, _, s = os.getenv(name, default).partition("/")
+    return int(n), float(s or 60)
+
+
+RATE_LIMITS = {
+    "tts": _rate("RATE_LIMIT_TTS", "12/60"),          # voice: paid Gemini calls
+    "advice": _rate("RATE_LIMIT_ADVICE", "20/60"),    # AI wording: paid LLM calls
+    "analyze": _rate("RATE_LIMIT_ANALYZE", "20/60"),  # satellite + weather work
+}
+# Behind a reverse proxy, read the client address from X-Forwarded-For (only enable when a proxy sets it)
+TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes")
+# The voice endpoint only speaks advice text signed by this server (see signing.py). Key: any long
+# random string; if empty, one is generated and kept in CACHE_DIR/signing.key.
+ADVICE_SIGNING_KEY = os.getenv("ADVICE_SIGNING_KEY", "")
+TTS_REQUIRE_SIGNATURE = os.getenv("TTS_REQUIRE_SIGNATURE", "true").strip().lower() in ("1", "true", "yes")
+
 # Frontend origins allowed to call the API (comma-separated)
 CORS_ORIGINS = [o.strip() for o in os.getenv(
     "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]

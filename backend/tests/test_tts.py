@@ -5,7 +5,7 @@ import wave
 import pytest
 from fastapi.testclient import TestClient
 
-from app import config, main, tts
+from app import config, main, signing, tts
 
 
 def fake_wav(seconds=0.5):
@@ -76,15 +76,43 @@ def test_too_long_rejected():
 def test_endpoint_returns_wav(monkeypatch):
     monkeypatch.setattr(main, "tts_available", lambda: True)
     monkeypatch.setattr(main, "synthesize", lambda text, lang: (fake_wav(), "fake-model", False))
-    r = TestClient(main.app).post("/api/tts", json={"text": "کل پانی لگائیں", "lang": "ur"})
+    text = "کل پانی لگائیں"
+    r = TestClient(main.app).post("/api/tts", json={"text": text, "lang": "ur", "sig": signing.sign(text, "ur")})
     assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
     assert r.content[:4] == b"RIFF" and r.headers["x-tts-model"] == "fake-model"
 
 
 def test_endpoint_without_provider_is_503(monkeypatch):
     monkeypatch.setattr(main, "tts_available", lambda: False)
-    assert TestClient(main.app).post("/api/tts", json={"text": "hi", "lang": "en"}).status_code == 503
+    body = {"text": "hi", "lang": "en", "sig": signing.sign("hi", "en")}
+    assert TestClient(main.app).post("/api/tts", json=body).status_code == 503
 
 
 def test_endpoint_rejects_unknown_language():
     assert TestClient(main.app).post("/api/tts", json={"text": "hi", "lang": "fr"}).status_code == 422
+
+
+def test_endpoint_refuses_text_the_app_did_not_write(monkeypatch):
+    # Without a valid signature the paid voice is never called (anyone could otherwise read any text aloud)
+    called = []
+    monkeypatch.setattr(main, "tts_available", lambda: True)
+    monkeypatch.setattr(main, "synthesize", lambda text, lang: called.append(1) or (fake_wav(), "m", False))
+    client = TestClient(main.app)
+    assert client.post("/api/tts", json={"text": "any text", "lang": "en"}).status_code == 403
+    assert client.post("/api/tts", json={"text": "any text", "lang": "en", "sig": "0" * 32}).status_code == 403
+    # a signature for other text, or for the other language, does not carry over
+    assert client.post("/api/tts", json={"text": "changed", "lang": "en", "sig": signing.sign("hi", "en")}).status_code == 403
+    assert client.post("/api/tts", json={"text": "hi", "lang": "ur", "sig": signing.sign("hi", "en")}).status_code == 403
+    assert called == []
+
+
+def test_voice_is_rate_limited(monkeypatch):
+    monkeypatch.setattr(main, "tts_available", lambda: True)
+    monkeypatch.setattr(main, "synthesize", lambda text, lang: (fake_wav(), "m", True))
+    monkeypatch.setitem(config.RATE_LIMITS, "tts", (3, 60))
+    body = {"text": "hi", "lang": "en", "sig": signing.sign("hi", "en")}
+    client = TestClient(main.app)
+    assert [client.post("/api/tts", json=body).status_code for _ in range(3)] == [200, 200, 200]
+    r = client.post("/api/tts", json=body)
+    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1
+
