@@ -101,6 +101,12 @@ class WeatherCache(TTLCache):
     subdir = "weather"
 
 
+class PastWeatherCache(TTLCache):
+    """Weather for windows entirely in the past (Season Replay): observed values never change, keep it long."""
+
+    subdir = "weather_past"
+
+
 class AdviceCache(TTLCache):
     """LLM-rewritten advice keyed by the facts payload (deterministic; reused for a day)."""
 
@@ -133,6 +139,7 @@ PRUNE_RULES = {          # sub-folder -> max age in seconds
     "daily": 7 * DAY,    # whole analyses: only today's is ever used
     "search": 2 * DAY,   # expire within hours anyway
     "weather": 2 * DAY,
+    "weather_past": 60 * DAY,  # observed past seasons never change
     "advice": 2 * DAY,   # LLM wording: reused for a day
     "tts": 30 * DAY,     # voice audio: costs money to make again, keep longer
 }

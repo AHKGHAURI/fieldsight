@@ -1,7 +1,10 @@
 """Per-client request limits for the endpoints that cost money (LLM wording, voice) or heavy work (analysis).
 
-In memory, sliding window: enough for one server process. Behind a proxy (Render, Nginx...) set
-TRUST_PROXY=true so the client's address is read from X-Forwarded-For instead of the proxy's.
+In memory, sliding window: enough for one server process. Behind a proxy (Hugging Face Spaces, Render,
+Nginx...) set TRUST_PROXY=true so the client's address is read from X-Forwarded-For instead of the proxy's.
+Each proxy APPENDS the address it saw, so the trustworthy entry is counted from the right: with
+TRUSTED_PROXY_HOPS=1 (one proxy in front of us) it is the last one. The first entries are whatever the client
+sent and could be faked to dodge the limits.
 """
 import threading
 import time
@@ -18,9 +21,9 @@ _last_sweep = 0.0
 
 def client_key(request: Request) -> str:
     if config.TRUST_PROXY:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
+        hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+        if hops:
+            return hops[-min(config.TRUSTED_PROXY_HOPS, len(hops))]
     return request.client.host if request.client else "unknown"
 
 

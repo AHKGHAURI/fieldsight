@@ -40,7 +40,7 @@ def as_season_so_far_request(sample: dict) -> dict:
             "soil": sample["soil"]}
 
 
-def warm_loop(analyze, replay, stop: threading.Event) -> None:
+def warm_loop(analyze, replay, stop: threading.Event, after_analyze=None) -> None:
     """Analyse (or replay) every sample now and then every WARM_EVERY_S, until the server stops."""
     from .schemas import AnalyzeRequest, ReplayRequest
 
@@ -52,7 +52,9 @@ def warm_loop(analyze, replay, stop: threading.Event) -> None:
                 if s.get("replay"):
                     replay(ReplayRequest(**as_replay_request(s)))
                 else:
-                    analyze(AnalyzeRequest(**as_request(s)))
+                    result = analyze(AnalyzeRequest(**as_request(s)))
+                    if after_analyze:  # e.g. prepare the Urdu voice, so the first "Listen" plays at once
+                        after_analyze(result)
                     # The dashboard's "water saved this season" card (a replay from sowing to today)
                     replay(ReplayRequest(**as_season_so_far_request(s)))
                 log.info("sample %s warm", s["id"])

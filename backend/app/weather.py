@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import httpx
 
 from . import config
-from .cache import WeatherCache
+from .cache import PastWeatherCache, WeatherCache
 from .clock import today_pk
 
 
@@ -25,7 +25,11 @@ def fetch_daily(lat: float, lon: float, past_days: int, today: date | None = Non
     today = today or today_pk()
     past_days = max(1, int(past_days))  # no upper cap: _request picks the historical API when needed
     lat, lon = round(lat, 2), round(lon, 2)  # ~1 km grid: nearby fields share one cached request
-    cache = cache or WeatherCache(config.CACHE_DIR, config.WEATHER_CACHE_TTL_S)
+    if cache is None:
+        # Every row (including the "forecast" days after `today`) already happened: observed data never changes
+        all_past = today + timedelta(days=config.WEATHER_FORECAST_DAYS) < today_pk()
+        cache = (PastWeatherCache(config.CACHE_DIR, config.WEATHER_PAST_TTL_S) if all_past
+                 else WeatherCache(config.CACHE_DIR, config.WEATHER_CACHE_TTL_S))
     key = f"{lat}_{lon}_{past_days}_{today.isoformat()}"
 
     rows = cache.get(key)

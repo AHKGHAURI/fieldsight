@@ -50,13 +50,22 @@ def _housekeeping(stop: threading.Event) -> None:
             return
 
 
+def _warm_voice(result: dict) -> None:
+    """Make the Urdu audio a sample's dashboard will play (AI wording if available, else the template)."""
+    if not tts_available():
+        return
+    words = advice(AdviceRequest(**result["facts"])) if result.get("llm_available") else result["advice"]
+    synthesize(words["ur"]["text"], "ur")  # cached on disk: the first "Listen" is then instant
+
+
 @asynccontextmanager
 async def lifespan(_app):
     stop = threading.Event()
     if config.CACHE_PRUNE:
         threading.Thread(target=_housekeeping, args=(stop,), daemon=True, name="cache-cleanup").start()
     if config.WARM_SAMPLES:  # sample fields answer instantly in demos (see samples.py)
-        threading.Thread(target=samples.warm_loop, args=(analyze, replay, stop), daemon=True, name="warm-samples").start()
+        threading.Thread(target=samples.warm_loop, args=(analyze, replay, stop, _warm_voice),
+                         daemon=True, name="warm-samples").start()
     yield
     stop.set()
 

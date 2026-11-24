@@ -253,6 +253,17 @@ Resume point: read the latest entry, then "Next steps".
 - Sugarcane sample: 14 vs 19 irrigations, 3,396 m³, ~33 pump hours. Urdu card checked: no Latin letters (208 strings).
 - Tests: 174 pass.
 
+## 2026-11-24 — Deploy prep + demo rehearsal (same branch, local only)
+- Hosting: Hugging Face free tier no longer runs Docker Spaces (needs PRO; nothing was created). Chosen: website on
+  Vercel (`frontend/vercel.json`), backend on Render free (`render.yaml`, Oregon, 1 analysis at a time). Cold warm-up
+  of both samples peaked at 188 MB (limit 512 MB). Dockerfile: VOLUME line removed. Guide: docs/deploy.md.
+- Rate limit behind a proxy uses the proxy-appended X-Forwarded-For entry (`TRUSTED_PROXY_HOPS`), not the
+  client-supplied first one.
+- Rehearsal of docs/demo-script.md on the production build found and fixed: replay slider 7.5 s (past-season
+  weather re-downloaded: now cached 30 days in `weather_past`) → 0.6 s; first "Listen" 7.2 s (warm-up now prepares
+  the sample's Urdu audio) → 0.1 s; console 404 for optional /farm.jpg (photo now opt-in).
+- Tests: 177 pass. Not deployed yet: needs push, Render Blueprint (user) and `vercel login` (user).
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

@@ -103,3 +103,26 @@ def test_prune_removes_old_entries_by_kind_and_keeps_the_rest(tmp_path):
     assert all(p.exists() for p in live_field)
     assert not tmp_old.exists() and key.exists()
     assert removed["scenes"] == 2 and removed["tts"] == 1
+
+
+def test_past_season_weather_goes_to_the_long_lived_cache(tmp_path, monkeypatch):
+    """Season Replay of a past season: observed weather never changes, so it is kept for weeks, not an hour."""
+    from datetime import date
+
+    from app import config, weather
+
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(weather, "today_pk", lambda: date(2026, 11, 24))
+    calls = []
+
+    def fake_request(lat, lon, past_days, today):
+        calls.append(today)
+        return [{"date": today.isoformat(), "et0": 3.0, "rain": 0.0, "tmax": 20, "tmin": 8}]
+
+    monkeypatch.setattr(weather, "_request", fake_request)
+    weather.fetch_daily(31.3, 73.2, 140, today=date(2026, 4, 21))   # last season: all observed
+    weather.fetch_daily(31.3, 73.2, 140, today=date(2026, 4, 21))
+    assert len(calls) == 1
+    assert list((tmp_path / "weather_past").iterdir()) and not (tmp_path / "weather").exists()
+    weather.fetch_daily(31.3, 73.2, 14, today=date(2026, 11, 24))   # current: includes forecasts
+    assert list((tmp_path / "weather").iterdir())

@@ -1,8 +1,11 @@
 import { useState } from 'react'
 
 // Full-screen background for the login page.
-// 1) If you put a real aerial photo at  public/farm.jpg  it is used automatically.
+// 1) To use a real aerial photo: put it at  public/farm.jpg  and set USE_FARM_PHOTO = true
+//    (off by default, so the page never requests a missing file and logs a 404).
 // 2) Otherwise a drawn aerial farmland scene (below) is shown, so the page never looks empty.
+
+const USE_FARM_PHOTO = false
 
 const COLS = 4
 const ROWS = 5
@@ -22,7 +25,7 @@ const plots = Array.from({ length: COLS * ROWS }, (_, n) => {
 })
 
 export default function AuthArt() {
-  const [photo, setPhoto] = useState(true)
+  const [photo, setPhoto] = useState(USE_FARM_PHOTO)
   return (
     <div className="auth-bg" aria-hidden="true">
       <svg viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" focusable="false">

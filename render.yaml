@@ -1,0 +1,32 @@
+# Render Blueprint for the backend API (free plan). Render → New → Blueprint → this repo.
+# The public website is on Vercel and calls this service's /api/* directly (see docs/deploy.md).
+services:
+  - type: web
+    name: fasal-nigehbaan-api
+    runtime: docker
+    plan: free
+    region: oregon            # next to the Sentinel-2 data (AWS us-west-2): fast satellite reads
+    branch: feature/server-accounts   # switch to main once the work is merged
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/live
+    autoDeploy: true
+    envVars:
+      - key: TRUST_PROXY        # Render's proxy sets X-Forwarded-For
+        value: "true"
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: MAX_CONCURRENT_ANALYSES   # free plan: 512 MB; one analysis peaked at ~190 MB in our test
+        value: "1"
+      - key: ANALYSIS_QUEUE_TIMEOUT_S
+        value: "120"
+      - key: WARM_SAMPLES
+        value: "true"
+      - key: ADVICE_SIGNING_KEY
+        generateValue: true
+      - key: CORS_ORIGINS       # set to the Vercel URL, e.g. https://fasal-nigehbaan.vercel.app
+        sync: false
+      - key: GEMINI_API_KEY     # optional: AI wording + server voice (templates and phone voice without it)
+        sync: false
+      - key: GROQ_API_KEY       # optional backup for the wording
+        sync: false

@@ -4,6 +4,9 @@
 - Start the server at least 2 minutes early (it pre-analyses the sample field at start-up).
   Check the log line `sample faisalabad-sugarcane warm`.
 - Open the app once, continue as guest, set the language to Urdu, turn the volume up.
+- Timings from the full rehearsal (production build served by the backend, 24 Nov): sample dashboard 0.4 s,
+  water-saved card 0.6 s, first "Listen" 0.1 s, wheat replay 0.4 s, replay slider 0.6 s. Voice needs the
+  Gemini key on the server; without it the phone's own voice is used.
 - Have a backup: the screenshot in `docs/images/` and a screen recording of the flow below.
 
 **1. The problem (30 s)**

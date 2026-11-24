@@ -37,3 +37,18 @@ def test_warm_loop_analyses_each_sample_once_then_stops():
 
     samples.warm_loop(fake_run, fake_run, stop)
     assert seen == expected
+
+
+def test_warm_loop_prepares_voice_after_each_live_analysis():
+    stop, voiced = threading.Event(), []
+    live = [s for s in samples.SAMPLES if not s.get("replay")]
+
+    def fake_analyze(req):
+        return {"crop": req.crop}
+
+    def fake_replay(req):
+        if len(voiced) == len(live):
+            stop.set()
+
+    samples.warm_loop(fake_analyze, fake_replay, stop, after_analyze=voiced.append)
+    assert voiced == [{"crop": s["crop"]} for s in live]

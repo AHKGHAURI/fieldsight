@@ -20,8 +20,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY --from=frontend /src/dist /app/frontend/dist
 
-# Accounts + fields (keep!) and the rebuildable cache
-VOLUME ["/app/backend/storage", "/app/backend/cache"]
+# Accounts + fields (keep!) and the rebuildable cache live in /app/backend/storage and /app/backend/cache.
+# Mount them with `docker run -v` (see the top). No VOLUME line: some hosts (e.g. Render) don't support it.
 RUN useradd --create-home appuser && mkdir -p storage cache && chown -R appuser storage cache
 USER appuser
 

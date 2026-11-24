@@ -48,6 +48,8 @@ RATE_LIMITS = {
 }
 # Behind a reverse proxy, read the client address from X-Forwarded-For (only enable when a proxy sets it)
 TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes")
+# How many proxies in front of the server append to X-Forwarded-For (client address = that many from the right)
+TRUSTED_PROXY_HOPS = max(1, int(os.getenv("TRUSTED_PROXY_HOPS", "1")))
 # The voice endpoint only speaks advice text signed by this server (see signing.py). Key: any long
 # random string; if empty, one is generated and kept in CACHE_DIR/signing.key.
 ADVICE_SIGNING_KEY = os.getenv("ADVICE_SIGNING_KEY", "")
@@ -80,6 +82,8 @@ S2_READ_THREADS = int(os.getenv("S2_READ_THREADS", "12"))  # 16 caused occasiona
 S2_SEARCH_CACHE_TTL_S = float(os.getenv("S2_SEARCH_CACHE_TTL_S", str(6 * 3600)))
 S2_DEFAULT_DAYS_BACK = int(os.getenv("S2_DEFAULT_DAYS_BACK", "120"))
 WEATHER_CACHE_TTL_S = float(os.getenv("WEATHER_CACHE_TTL_S", "3600"))
+# Windows entirely in the past (Season Replay of a past season): observed weather, safe to keep for weeks
+WEATHER_PAST_TTL_S = float(os.getenv("WEATHER_PAST_TTL_S", str(30 * 24 * 3600)))
 WEATHER_PAST_DAYS_MAX = 92   # Open-Meteo forecast API limit for past_days
 WEATHER_FORECAST_DAYS = 7
 # The water balance may look back further than the forecast API (Season Replay)
