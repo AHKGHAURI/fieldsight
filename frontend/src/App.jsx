@@ -206,7 +206,12 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const overlay = overlayUrl ? { url: overlayUrl, bounds: overlayInfo.bounds } : null
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
-  const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: field.name, about: t('about', lang),
+  // Sample fields are named in the current language (their saved name is whatever language was active then)
+  const fieldName = (f) => {
+    const s = f?.id?.startsWith('sample-') && samples.find((x) => `sample-${x.id}` === f.id)
+    return s ? (s.name[lang] ?? s.name.en) : f?.name
+  }
+  const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: fieldName(field), about: t('about', lang),
                       replay: t('replayTitle', lang) }[view]
   const hello = session.guest ? t('guestUser', lang) : t('greeting', lang, { name: session.name })
 
@@ -232,7 +237,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
           <aside className="float-panel" dir={langDir}>
             {view === 'replay' && (
-              <SeasonReplay field={field} endDate={replayEnd} lang={lang}
+              <SeasonReplay field={{ ...field, name: fieldName(field) }} endDate={replayEnd} lang={lang}
                             pumpCost={settings.pumpCost ?? 0} setPumpCost={setPumpCost}
                             onBack={() => (result ? setView('dashboard') : newField())} />
             )}
@@ -257,7 +262,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                     )}
                   </div>
                 )}
-                <MyFields fields={fields} lang={lang} today={today} onOpen={openField} onAdd={newField}
+                <MyFields fields={fields} lang={lang} today={today} nameOf={fieldName} onOpen={openField} onAdd={newField}
                           onDelete={(id) => setFields((list) => removeField(list, id, userId))} />
                 {fields.length === 0 && sampleButtons}
               </>
@@ -297,7 +302,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
               <div className="dash-head">
                 <button className="icon-btn" onClick={() => setView('fields')} aria-label={t('back', lang)}><Icon name="arrowLeft" /></button>
                 <div className="dash-title">
-                  <strong>{field.name}</strong>
+                  <strong>{fieldName(field)}</strong>
                   <span className="muted small">
                     {[field.crop && CROP_NAMES[field.crop]?.[lang],
                       result.facts?.days_after_sowing != null && t('daysAfterSowing', lang, { n: result.facts.days_after_sowing })]

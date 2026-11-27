@@ -1,7 +1,8 @@
 // Small inline icons (stroke style, inherit the text colour). Decorative: always aria-hidden.
 const PATHS = {
   pin: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></>,
-  drop: <path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z" />,
+  // Solid and water-blue: an outline drop looks like the Urdu digit five (۵)
+  drop: <path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z" fill="#3b82c4" stroke="#3b82c4" />,
   play: <path d="M8 5.5v13l10.5-6.5z" />,
   stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2" />,
   user: <><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4" /></>,

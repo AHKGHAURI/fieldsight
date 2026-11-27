@@ -336,3 +336,9 @@ button { font: inherit; color: inherit; }
 .saved-value p { margin: 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .pump-cost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-weight: 700; }
 .pump-cost input { width: 110px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+
+/* Test-round fixes: numbers stay with their unit; bigger language buttons on phones */
+.nowrap { white-space: nowrap; }
+.saved-value p { display: block; }
+.saved-value p svg { vertical-align: -2px; margin-inline-end: 4px; }
+@media (max-width: 760px) { .lang-toggle button { min-height: 40px; } }

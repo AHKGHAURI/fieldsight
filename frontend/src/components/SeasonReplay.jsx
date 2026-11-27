@@ -11,11 +11,12 @@ const C = { app: '#c0392b', habit: '#8a948d', rain: '#3b82c4', raw: '#c98a00', n
 const STAGE = { initial: 'stageInitial', development: 'stageDevelopment', 'mid-season': 'stageMid', 'late-season': 'stageLate' }
 const fmtNum = (n) => Math.round(n).toLocaleString('en-US')
 
-function Stat({ label, app, habit, unit, better, vs }) {
+function Stat({ label, app, habit, unit, better, vs, rtl }) {
   return (
     <div className="replay-stat">
       <span className="label">{label}</span>
-      <span className="pair" dir="ltr">
+      {/* App number first in the reading direction (right-most in Urdu), as the legend says */}
+      <span className="pair" dir={rtl ? 'rtl' : 'ltr'}>
         <b className={better === 'app' ? 'good' : ''}>{app}{unit}</b>
         <span className="muted">{vs}</span>
         <b className={better === 'habit' ? 'good' : 'muted-b'}>{habit}{unit}</b>
@@ -144,8 +145,9 @@ export default function SeasonReplay({ field, endDate, lang, onBack, pumpCost, s
                 : t('replayNotSaved', lang, { app: s.app_irrigations, habit: s.fixed_irrigations, every: data.settings.every_days })}
             </p>
             {s.saved_mm > 0 && (
-              <p className="replay-water" dir="ltr">
-                <b>{fmtNum(s.saved_m3)} {t('m3', lang)}</b> <span className="muted">({fmtNum(s.saved_mm)} {t('mm', lang)})</span>
+              <p className="replay-water" dir={isUrdu ? 'rtl' : 'ltr'}>
+                <bdi className="nowrap"><b>{fmtNum(s.saved_m3)} {t('m3', lang)}</b></bdi>{' '}
+                <bdi className="nowrap muted">({fmtNum(s.saved_mm)} {t('mm', lang)})</bdi>
               </p>
             )}
             {s.saved_mm > 0 && <p className="muted small">{t('replayWaterLabel', lang)}</p>}
@@ -153,11 +155,11 @@ export default function SeasonReplay({ field, endDate, lang, onBack, pumpCost, s
           </section>
 
           <div className="replay-stats">
-            <Stat label={t('replayStatIrrigations', lang)} app={s.app_irrigations} habit={s.fixed_irrigations} unit="" vs={t('vs', lang)}
+            <Stat label={t('replayStatIrrigations', lang)} app={s.app_irrigations} habit={s.fixed_irrigations} unit="" vs={t('vs', lang)} rtl={isUrdu}
                   better={s.app_irrigations < s.fixed_irrigations ? 'app' : s.app_irrigations > s.fixed_irrigations ? 'habit' : null} />
-            <Stat label={t('replayStatStress', lang)} app={s.app_stress_days} habit={s.fixed_stress_days} unit="" vs={t('vs', lang)}
+            <Stat label={t('replayStatStress', lang)} app={s.app_stress_days} habit={s.fixed_stress_days} unit="" vs={t('vs', lang)} rtl={isUrdu}
                   better={s.app_stress_days < s.fixed_stress_days ? 'app' : s.app_stress_days > s.fixed_stress_days ? 'habit' : null} />
-            <Stat label={t('replayStatLost', lang)} app={fmtNum(s.app_lost_mm)} habit={fmtNum(s.fixed_lost_mm)} unit="" vs={t('vs', lang)}
+            <Stat label={t('replayStatLost', lang)} app={fmtNum(s.app_lost_mm)} habit={fmtNum(s.fixed_lost_mm)} unit="" vs={t('vs', lang)} rtl={isUrdu}
                   better={s.app_lost_mm < s.fixed_lost_mm ? 'app' : null} />
             <p className="muted small replay-legend">{t('replayStatLegend', lang)}</p>
           </div>

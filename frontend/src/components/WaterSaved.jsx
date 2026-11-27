@@ -60,7 +60,7 @@ export default function WaterSavedCard({ field, lang, pumpCost, setPumpCost, onO
       <h3><Icon name="drop" size={18} /> {t('savedTitle', lang)}</h3>
       <p className={lang === 'ur' ? 'urdu' : ''}>{line}</p>
       {s.saved_m3 > 0 && (
-        <p className="saved-big" dir="ltr"><b>{fmt(s.saved_m3)} {t('m3', lang)}</b></p>
+        <p className="saved-big" dir={lang === 'ur' ? 'rtl' : 'ltr'}><bdi className="nowrap"><b>{fmt(s.saved_m3)} {t('m3', lang)}</b></bdi></p>
       )}
       {s.saved_m3 > 0 && <SavedValue summary={s} settings={data.settings} pumpCost={pumpCost} setPumpCost={setPumpCost} lang={lang} />}
       <button className="link-btn" onClick={onOpenReplay}><Icon name="chart" size={16} /> {t('replayButton', lang)}</button>
