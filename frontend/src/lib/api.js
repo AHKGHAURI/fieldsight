@@ -45,6 +45,11 @@ export const getAdvice = (facts) =>
     }),
   })
 
+// Map overlay image address in the chosen palette ('standard' or 'colorblind'). The image itself is loaded
+// through apiFetch (lib/useApiImage) so tunnels with a browser warning page still deliver it.
+// Bump OVERLAY_STYLE when the overlay colours change: a new address makes browsers fetch the new colours.
+const OVERLAY_STYLE = 5
+export const overlayPath = (path, palette = 'standard') => `${path}&palette=${palette}&style=${OVERLAY_STYLE}`
 
 /** Server text-to-speech (Gemini). Returns an audio Blob (WAV). `sig` is the signature the server sent
     with the advice text (advice[lang].sig): the voice only reads advice the server wrote. */

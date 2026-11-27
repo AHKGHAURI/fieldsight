@@ -130,3 +130,29 @@ def test_small_field_reports_no_zones_instead_of_guessing():
     b = field(n=6)  # 36 pixels (~0.9 acre); 16 inner pixels: too few
     z = analyze_zones(b)
     assert z["available"] is False and z["n_pixels"] == 36 and z["n_inner_pixels"] == 16
+
+
+def _colours(png):
+    img = np.asarray(Image.open(io.BytesIO(png)))
+    seen = img[img[..., 3] > 0][:, :3]
+    return {tuple(int(c) for c in px) for px in seen}
+
+
+def test_standard_palette_is_the_default_and_red_yellow_green():
+    a = field(noise=0.01)
+    a[:8, :8] = 0.1  # a clearly weaker corner
+    default, _ = render_png(a, CRS, TRANSFORM, mode="zones")
+    standard, _ = render_png(a, CRS, TRANSFORM, mode="zones", palette="standard")
+    assert default == standard
+    assert (215, 48, 39) in _colours(standard)       # weaker = red
+
+
+def test_colorblind_palette_avoids_red_and_green():
+    a = field(noise=0.01)
+    a[:8, :8] = 0.1
+    zones, _ = render_png(a, CRS, TRANSFORM, mode="zones", palette="colorblind")
+    seen = _colours(zones)
+    assert (224, 130, 20) in seen                    # weaker = orange
+    assert (215, 48, 39) not in seen and (26, 152, 80) not in seen
+    low, _ = render_png(np.full((20, 20), 0.0, "float32"), CRS, TRANSFORM, palette="colorblind")
+    assert _colours(low) == {(168, 188, 105)}        # bare soil = lightest step of the one-hue scale

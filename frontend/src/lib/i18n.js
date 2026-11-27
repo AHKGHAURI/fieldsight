@@ -44,12 +44,50 @@ const T = {
   noImage: { ur: 'کوئی صاف تصویر نہیں', roman_ur: 'Koi saaf tasveer nahin', en: 'No clear image' },
   cropHealth: { ur: 'فصل کی صحت', roman_ur: 'Fasal ki sehat', en: 'Crop health' },
   waterInSoil: { ur: 'مٹی میں پانی کی کمی', roman_ur: 'Mitti mein pani ki kami', en: 'Water missing from soil' },
+  // farmer view of the charts
+  soilWater: { ur: 'مٹی میں پانی', roman_ur: 'Mitti mein pani', en: 'Water in the soil' },
+  waterLeft: { ur: '{n}٪ پانی باقی ہے', roman_ur: '{n}% pani baqi hai', en: '{n}% water left' },
+  waterLater: { ur: '{d} دن بعد: {n}٪', roman_ur: '{d} din baad: {n}%', en: 'In {d} days: {n}%' },
+  irrigateMark: { ur: 'پانی لگانے کی حد', roman_ur: 'Pani lagane ki had', en: 'Irrigate at this line' },
+  meterFull: { ur: 'بھرا ہوا', roman_ur: 'Bhara hua', en: 'Full' },
+  meterEmpty: { ur: 'خالی', roman_ur: 'Khali', en: 'Empty' },
+  healthUp: { ur: 'پچھلے تین ہفتوں میں بہتر ہوئی', roman_ur: 'Pichhlay teen hafton mein behtar hui', en: 'Better than 3 weeks ago' },
+  healthSame: { ur: 'تین ہفتوں سے ویسی ہی ہے', roman_ur: 'Teen hafton se wesi hi hai', en: 'About the same as 3 weeks ago' },
+  healthDown: { ur: 'پچھلے تین ہفتوں میں کمزور ہوئی', roman_ur: 'Pichhlay teen hafton mein kamzor hui', en: 'Weaker than 3 weeks ago' },
+  healthFew: { ur: 'ابھی کافی صاف تصویریں نہیں', roman_ur: 'Abhi kaafi saaf tasveerein nahin', en: 'Not enough clear images yet' },
+  tomorrow: { ur: 'کل', roman_ur: 'Kal', en: 'Tmrw' },
+  rainNote: { ur: 'بارش ملی میٹر میں', roman_ur: 'Barish mm mein', en: 'Rain in mm' },
+  moreCharts: { ur: 'مکمل تفصیل دیکھیں', roman_ur: 'Mukammal tafseel dekhein', en: 'Show detailed charts' },
+  lgSmoothed: { ur: 'اوسط', roman_ur: 'Ausat', en: 'Smoothed' },
+  lgClear: { ur: 'صاف تصویر', roman_ur: 'Saaf tasveer', en: 'Clear image' },
+  lgHaze: { ur: 'دھند', roman_ur: 'Dhund', en: 'Haze' },
+  lgRain: { ur: 'بارش', roman_ur: 'Barish', en: 'Rain' },
+  lgMissing: { ur: 'پانی کی کمی', roman_ur: 'Pani ki kami', en: 'Water missing' },
+  lgIrrigate: { ur: 'پانی لگائیں', roman_ur: 'Pani lagayein', en: 'Irrigate' },
+  unitMm: { ur: 'ملی میٹر', roman_ur: 'mm', en: 'mm' },
   weather: { ur: 'موسم', roman_ur: 'Mausam', en: 'Weather' },
   mapLayer: { ur: 'نقشہ', roman_ur: 'Naqsha', en: 'Map layer' },
   layerHealth: { ur: 'صحت', roman_ur: 'Sehat', en: 'Health' },
   layerZones: { ur: 'حصے', roman_ur: 'Hissay', en: 'Zones' },
+  legendLow: { ur: 'کم ہریالی', roman_ur: 'Kam hariyali', en: 'Little green' },
+  legendHigh: { ur: 'گھنی ہریالی', roman_ur: 'Ghani hariyali', en: 'Dense green' },
+  yourField: { ur: 'آپ کا کھیت', roman_ur: 'Aap ka khet', en: 'Your field' },
+  zoneWeak: { ur: 'کمزور حصہ', roman_ur: 'Kamzor hissa', en: 'Weaker part' },
+  zoneNormal: { ur: 'عام', roman_ur: 'Aam', en: 'Normal' },
+  zoneStrong: { ur: 'مضبوط حصہ', roman_ur: 'Mazboot hissa', en: 'Stronger part' },
+  zoneNote: { ur: 'اسی کھیت کے باقی حصوں کے مقابلے میں', roman_ur: 'Isi khet ke baqi hisson ke muqablay mein', en: 'Compared with the rest of this field' },
   layerOff: { ur: 'بند', roman_ur: 'Band', en: 'Off' },
   about: { ur: 'طریقہ اور حدود', roman_ur: 'Tareeqa aur hudood', en: 'How it works' },
+  colorSafe: { ur: 'رنگ کوری کے لیے رنگ', roman_ur: 'Rang kori ke liye rang', en: 'Colour-blind colours' },
+  theme: { ur: 'روشنی', roman_ur: 'Roshni', en: 'Display' },
+  themeLight: { ur: 'روشن', roman_ur: 'Roshan', en: 'Light' },
+  themeDark: { ur: 'اندھیرا', roman_ur: 'Andhera', en: 'Dark' },
+  themeAuto: { ur: 'خودکار', roman_ur: 'Khud', en: 'Auto' },
+  connOffline: { ur: 'نظام سے رابطہ نہیں ہو رہا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔', roman_ur: 'Nizam se rabta nahin ho raha. Internet dekhein aur dobara koshish karein.', en: "Can't reach the server. Check your internet and try again." },
+  connDegraded: { ur: 'مصنوعی سیارے یا موسم کی معلومات ابھی نہیں مل رہیں، نتیجے پرانے ہو سکتے ہیں۔', roman_ur: 'Satellite ya mausam ki maloomat abhi nahin mil rahi, nateeje purane ho sakte hain.', en: 'Satellite or weather data is not coming through right now; results may be out of date.' },
+  tryAgain: { ur: 'دوبارہ کوشش کریں', roman_ur: 'Dobara koshish', en: 'Try again' },
+  textTip: { ur: 'کیا لکھائی پڑھنے میں مشکل ہے؟', roman_ur: 'Kya likhai parhne mein mushkil hai?', en: 'Is the text hard to read?' },
+  noThanks: { ur: 'نہیں، شکریہ', roman_ur: 'Nahin, shukriya', en: 'No thanks' },
   bigText: { ur: 'بڑا متن', roman_ur: 'Bara matn', en: 'Big text' },
   back: { ur: 'واپس', roman_ur: 'Wapas', en: 'Back' },
   delete: { ur: 'حذف کریں', roman_ur: 'Hazf karein', en: 'Delete' },
@@ -128,6 +166,7 @@ const T = {
     en: 'If you forget your password, this code lets you set a new one. Write it down or take a screenshot. It will not be shown again.',
   },
   copyCode: { ur: 'کوڈ کاپی کریں', roman_ur: 'Code copy karein', en: 'Copy code' },
+  copyManual: { ur: 'کوڈ چن لیا گیا ہے، اب خود نقل کریں', roman_ur: 'Code select ho gaya, ab khud copy karein', en: 'Code selected: copy it yourself' },
   copied: { ur: 'کاپی ہو گیا', roman_ur: 'Copy ho gaya', en: 'Copied' },
   savedCode: { ur: 'میں نے کوڈ محفوظ کر لیا', roman_ur: 'Main ne code mehfooz kar liya', en: 'I saved my code' },
   errNetwork: { ur: 'نظام سے رابطہ نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔', roman_ur: 'Nizam se rabta nahin ho saka. Thori der baad dobara koshish karein.', en: "Couldn't reach the server. Try again in a moment." },
@@ -144,6 +183,10 @@ const T = {
   navDashboard: { ur: 'ڈیش بورڈ', roman_ur: 'Dashboard', en: 'Dashboard' },
   menu: { ur: 'مینو', roman_ur: 'Menu', en: 'Menu' },
   settings: { ur: 'ترتیبات', roman_ur: 'Settings', en: 'Settings' },
+  mapBigger: { ur: 'نقشہ بڑا کریں', roman_ur: 'Naqsha bara karein', en: 'Bigger map' },
+  mapSmaller: { ur: 'نقشہ چھوٹا کریں', roman_ur: 'Naqsha chhota karein', en: 'Smaller map' },
+  showMap: { ur: 'نقشہ دیکھیں', roman_ur: 'Naqsha dekhein', en: 'Show map' },
+  showPanel: { ur: 'تفصیل کھولیں', roman_ur: 'Tafseel kholein', en: 'Open details' },
   error: { ur: 'کچھ غلط ہو گیا', roman_ur: 'Kuch ghalat ho gaya', en: 'Something went wrong' },
   // Daily reminder
   dailyReminder: { ur: 'روزانہ یاد دہانی', roman_ur: 'Rozana yaad dehani', en: 'Daily reminder' },
@@ -274,9 +317,6 @@ const T = {
   stageMid: { ur: 'بھرپور', roman_ur: 'Bharpoor', en: 'Full growth' },
   stageLate: { ur: 'پکائی', roman_ur: 'Pakai', en: 'Ripening' },
   // Labels that used to be English-only
-  zoneWeak: { ur: 'کمزور', roman_ur: 'Kamzor', en: 'weaker' },
-  zoneNormal: { ur: 'عام', roman_ur: 'Aam', en: 'normal' },
-  zoneStrong: { ur: 'مضبوط', roman_ur: 'Mazboot', en: 'stronger' },
   pillOk: { ur: 'رابطہ ہے', roman_ur: 'Rabta hai', en: 'Online' },
   pillDegraded: { ur: 'معلومات میں مسئلہ', roman_ur: 'Maloomat mein masla', en: 'Data issue' },
   pillOffline: { ur: 'رابطہ نہیں', roman_ur: 'Rabta nahin', en: 'Offline' },
@@ -383,4 +423,43 @@ MONTHS.roman_ur = MONTHS.en
 export function shortDate(iso, lang = 'en') {
   const [, m, d] = iso.split('-').map(Number)
   return `${d} ${MONTHS[lang][m - 1]}`
+}
+
+export const WEEKDAYS = {
+  ur: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'],
+  roman_ur: ['Itwar', 'Peer', 'Mangal', 'Budh', 'Jumeraat', 'Juma', 'Hafta'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+}
+
+/** Texts for the map's polygon-drawing tool (Leaflet-Geoman). Only the polygon tool is used.
+    Every language sets all seven texts, English included: Geoman's setLang merges into (and so
+    overwrites) its built-in English, so English must be set explicitly too. */
+export const DRAW_TEXT = {
+  en: {
+    buttonTitles: { drawPolyButton: 'Draw my field' },
+    tooltips: {
+      firstVertex: 'Click to place the first corner',
+      continueLine: 'Click to place the next corner',
+      finishPoly: 'Click the first corner to finish',
+    },
+    actions: { finish: 'Finish', removeLastVertex: 'Remove last corner', cancel: 'Cancel' },
+  },
+  ur: {
+    buttonTitles: { drawPolyButton: 'کھیت کی حد بنائیں' },
+    tooltips: {
+      firstVertex: 'پہلا کونا لگانے کے لیے نقشے پر دبائیں',
+      continueLine: 'اگلا کونا لگانے کے لیے دبائیں',
+      finishPoly: 'ختم کرنے کے لیے پہلے کونے پر دبائیں',
+    },
+    actions: { finish: 'مکمل', removeLastVertex: 'آخری کونا ہٹائیں', cancel: 'منسوخ' },
+  },
+  roman_ur: {
+    buttonTitles: { drawPolyButton: 'Khet ki had banayein' },
+    tooltips: {
+      firstVertex: 'Pehla kona lagane ke liye naqshay par dabayein',
+      continueLine: 'Agla kona lagane ke liye dabayein',
+      finishPoly: 'Khatam karne ke liye pehle konay par dabayein',
+    },
+    actions: { finish: 'Mukammal', removeLastVertex: 'Aakhri kona hatayein', cancel: 'Mansookh' },
+  },
 }

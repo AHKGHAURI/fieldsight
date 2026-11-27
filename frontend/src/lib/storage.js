@@ -47,7 +47,7 @@ export function removeField(fields, id, userId) {
   return next
 }
 
-export const loadSettings = () => read(SETTINGS_KEY, { lang: 'ur', bigText: false })
+export const loadSettings = () => ({ lang: 'ur', bigText: false, theme: 'auto', ...read(SETTINGS_KEY, {}) })
 export const saveSettings = (s) => write(SETTINGS_KEY, s)
 
 export const newId = () =>

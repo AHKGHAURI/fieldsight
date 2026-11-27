@@ -1,22 +1,8 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from '../lib/api'
+import { useState } from 'react'
 import { LANGS, t } from '../lib/i18n'
 import { askPermission, DEFAULT_REMINDER, permission } from '../lib/reminder'
 import Icon from './Icon'
 import Logo from './Logo'
-
-function HealthPill({ lang }) {
-  const [status, setStatus] = useState('checking')
-  useEffect(() => {
-    getHealth().then((h) => setStatus(h.status)).catch(() => setStatus('offline'))
-  }, [])
-  const label = { checking: '…', ok: t('pillOk', lang), degraded: t('pillDegraded', lang), offline: t('pillOffline', lang) }
-  return (
-    <span className={`pill pill-${status}`}>
-      <i className="pill-dot" aria-hidden="true" />{label[status] ?? status}
-    </span>
-  )
-}
 
 /** Daily reminder on/off and time. Turning it on asks the browser for notification permission. */
 function ReminderSetting({ lang, settings, setSettings }) {
@@ -65,6 +51,7 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
     <>
       {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label={t('menu', lang)}>
+        <div className="phulkari side-band" aria-hidden="true" />
         <div className="side-brand">
           <Logo size={38} />
           <div><strong>FieldSight</strong><span>{t('cropHealth', lang)}</span></div>
@@ -90,10 +77,19 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
                       onClick={() => setSettings((s) => ({ ...s, lang: l.id }))}>{l.label}</button>
             ))}
           </div>
+          <div className="theme-toggle lang-toggle" role="group" aria-label={t('theme', lang)}>
+            {[['light', 'themeLight'], ['dark', 'themeDark'], ['auto', 'themeAuto']].map(([id, key]) => (
+              <button key={id} className={`${(settings.theme ?? 'auto') === id ? 'on' : ''} ${lang === 'ur' ? 'urdu' : ''}`} aria-pressed={(settings.theme ?? 'auto') === id}
+                      onClick={() => setSettings((s) => ({ ...s, theme: id }))}>{t(key, lang)}</button>
+            ))}
+          </div>
           <div className="foot-row">
             <button className={`chip ${settings.bigText ? 'on' : ''}`} aria-pressed={settings.bigText}
                     onClick={() => setSettings((s) => ({ ...s, bigText: !s.bigText }))}>A+ {t('bigText', lang)}</button>
-            <HealthPill lang={lang} />
+            <button className={`chip ${settings.colorSafe ? 'on' : ''}`} aria-pressed={!!settings.colorSafe}
+                    onClick={() => setSettings((s) => ({ ...s, colorSafe: !s.colorSafe }))}>
+              <Icon name="eye" size={14} /> {t('colorSafe', lang)}
+            </button>
           </div>
 
           <ReminderSetting lang={lang} settings={settings} setSettings={setSettings} />

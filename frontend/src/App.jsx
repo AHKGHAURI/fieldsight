@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import About from './components/About'
 import AuthPage from './components/AuthPage'
-import { NdviChart, WaterChart, WeatherStrip } from './components/Charts'
+import FieldCharts from './components/Charts'
+import ConnectionBar from './components/ConnectionBar'
 import FieldForm from './components/FieldForm'
 import FieldMap from './components/FieldMap'
 import Icon from './components/Icon'
 import MyFields from './components/MyFields'
 import StatusCard from './components/StatusCard'
 import Sidebar from './components/Sidebar'
-import { analyze, getAdvice, getSamples } from './lib/api'
+import { analyze, getAdvice, getSamples, overlayPath } from './lib/api'
 import { useApiImage } from './lib/useApiImage'
 import { m2ToAcres, polygonAreaM2 } from './lib/geo'
 import { getSession, logOut } from './lib/auth'
@@ -59,12 +60,20 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const [error, setError] = useState('')
   const [layer, setLayer] = useState('ndvi')
   const [note, setNote] = useState('')
+  const [panelMin, setPanelMin] = useState(false) // panel shrunk to a bar so the map is free
+  const [mapOpen, setMapOpen] = useState(false) // phone dashboard: map strip enlarged
+  const [hoverId, setHoverId] = useState(null) // field highlighted on both the map and the list
   const locateRef = useRef(null)
   const runId = useRef(0)
   const lang = settings.lang
   const today = todayIso()
 
-  const onDrawn = useCallback((polygon) => setField((f) => ({ ...f, polygon })), [])
+  useEffect(() => { setMapOpen(false); setHoverId(null) }, [view])
+
+  const onDrawn = useCallback((polygon) => {
+    setField((f) => ({ ...f, polygon }))
+    setPanelMin(false) // next step (details) needs the panel
+  }, [])
   // The farmer's own cost of one tubewell hour (Rs), to turn saved water into money; kept in this phone's settings
   const setPumpCost = (v) => setSettings((st) => ({ ...st, pumpCost: v }))
 
@@ -134,6 +143,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
       setResult(res)
       setAdvice(res.advice)
       setView('dashboard')
+      setPanelMin(false)
       // Save today's diary entry with the field; show it on this dashboard right away
       const day = todayIso()
       const record = { lastStatus: res.status, lastChecked: day, history: addEntry(f.history, makeEntry(res.facts, f, day)) }
@@ -170,6 +180,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
   const navigate = (id) => {
     setMenuOpen(false)
+    setPanelMin(false)
     if (id === 'home') newField()
     else if (id === 'dashboard') { if (result) setView('dashboard') }
     else setView(id)
@@ -199,10 +210,10 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   const acres = field.polygon ? m2ToAcres(polygonAreaM2(field.polygon)) : 0
   const overlayInfo = result?.zones?.overlay
   // Loaded through apiFetch (blob: URL) so tunnels with a browser warning page still deliver the image
-  const overlayPath = view === 'dashboard' && overlayInfo && layer !== 'off'
-    ? (layer === 'zones' ? overlayInfo.zones_url : overlayInfo.ndvi_url)
+  const overlaySrc = view === 'dashboard' && overlayInfo && layer !== 'off'
+    ? overlayPath(layer === 'zones' ? overlayInfo.zones_url : overlayInfo.ndvi_url, settings.colorSafe ? 'colorblind' : 'standard')
     : null
-  const overlayUrl = useApiImage(overlayPath)
+  const overlayUrl = useApiImage(overlaySrc)
   const overlay = overlayUrl ? { url: overlayUrl, bounds: overlayInfo.bounds } : null
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
@@ -213,7 +224,21 @@ function Workspace({ session, settings, setSettings, onLogout }) {
   }
   const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: fieldName(field), about: t('about', lang),
                       replay: t('replayTitle', lang) }[view]
-  const hello = session.guest ? t('guestUser', lang) : t('greeting', lang, { name: session.name })
+  const fieldMeta = view === 'dashboard' && result
+    ? [field.crop && CROP_NAMES[field.crop]?.[lang],
+       result.facts?.days_after_sowing != null && t('daysAfterSowing', lang, { n: result.facts.days_after_sowing }),
+       field.polygon && `${acres.toFixed(1)} ${t('acres', lang)}`].filter(Boolean).join(' · ')
+    : ''
+  // What the minimized bar says, so the farmer still knows where they are
+  const status = view === 'dashboard' ? result?.facts?.status : null
+  const miniText = {
+    home: field.polygon ? `${acres.toFixed(1)} ${t('acres', lang)}` : t('stepDraw', lang),
+    fields: `${t('myFields', lang)} (${fields.length})`,
+    dashboard: advice?.[lang]?.headline ?? fieldName(field),
+    about: t('about', lang),
+    replay: t('replayTitle', lang),
+  }[view]
+  const miniIcon = { home: 'pencil', fields: 'list', about: 'info' }[view]
 
   return (
     <div className="app" dir={langDir}>
@@ -223,19 +248,51 @@ function Workspace({ session, settings, setSettings, onLogout }) {
       <div className="content">
         <header className="content-head">
           <button className="icon-btn burger" onClick={() => setMenuOpen(true)} aria-label={t('menu', lang)}><Icon name="menu" /></button>
-          <div>
-            <h1 className={lang === 'ur' ? 'urdu' : ''}>{hello}</h1>
-            <p className="muted">{viewTitle}</p>
+          <div className="head-text">
+            <h1 className={/[؀-ۿ]/.test(viewTitle) ? 'urdu' : ''}>{viewTitle}</h1>
+            {fieldMeta && <p className="muted">{fieldMeta}</p>}
           </div>
         </header>
+        <ConnectionBar lang={lang} />
 
-        <main className="stage">
-          <div className="map-card">
+        <main className={`stage view-${view} ${panelMin ? 'panel-min' : ''} ${mapOpen ? 'map-open' : ''}`}>
+          <div className={`map-card lang-${lang}`}>
             <FieldMap polygon={field.polygon} drawing={view === 'home' && !field.polygon}
-                      onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} />
+                      fields={view === 'fields' ? fields : null} hoverId={hoverId} onHover={setHoverId} onPick={openField}
+                      onDrawn={onDrawn} overlay={overlay} locateRef={locateRef} lang={lang} />
+            {/* Phone dashboard only (CSS): the map starts as a strip so the advice comes first */}
+            <button className="map-size-btn" dir={langDir} onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
+              <Icon name={mapOpen ? 'shrink' : 'expand'} size={16} />
+              <span className={lang === 'ur' ? 'urdu' : ''}>{t(mapOpen ? 'mapSmaller' : 'mapBigger', lang)}</span>
+            </button>
           </div>
 
-          <aside className="float-panel" dir={langDir}>
+          <aside className={`float-panel ${panelMin ? 'min' : ''}`} dir={langDir}>
+            {panelMin ? (
+              <button className="mini-bar" onClick={() => setPanelMin(false)} aria-expanded="false" title={t('showPanel', lang)}>
+                {status ? <span className={`dot dot-${status}`} aria-hidden="true" /> : miniIcon && <Icon name={miniIcon} size={18} />}
+                <span className={`mini-text ${lang === 'ur' ? 'urdu' : ''}`}>{miniText}</span>
+                <span className="mini-open"><Icon name="expand" size={18} /><span>{t('showPanel', lang)}</span></span>
+              </button>
+            ) : (
+              <button className="icon-btn panel-min-btn" onClick={() => setPanelMin(true)} aria-expanded="true"
+                      aria-label={t('showMap', lang)} title={t('showMap', lang)}>
+                <Icon name="shrink" />
+              </button>
+            )}
+            <div className="panel-body" hidden={panelMin}>
+            {/* one-time tip: large text exists (shown until the farmer answers it) */}
+            {!settings.textTipSeen && !settings.bigText && (
+              <div className="text-tip">
+                <p className={lang === 'ur' ? 'urdu' : ''}>{t('textTip', lang)}</p>
+                <div className="text-tip-actions">
+                  <button className="btn-primary" onClick={() => setSettings((s) => ({ ...s, bigText: true, textTipSeen: true }))}>
+                    A+ {t('bigText', lang)}
+                  </button>
+                  <button className="link-btn" onClick={() => setSettings((s) => ({ ...s, textTipSeen: true }))}>{t('noThanks', lang)}</button>
+                </div>
+              </div>
+            )}
             {view === 'replay' && (
               <SeasonReplay field={{ ...field, name: fieldName(field) }} endDate={replayEnd} lang={lang}
                             pumpCost={settings.pumpCost ?? 0} setPumpCost={setPumpCost}
@@ -246,7 +303,6 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
             {view === 'fields' && (
               <>
-                <h2>{t('myFields', lang)}</h2>
                 {busy && <p className="muted small">{t('analyzing', lang)}</p>}
                 {error && <p className="error">{error}</p>}
                 {fields.length > 0 && (
@@ -262,7 +318,7 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                     )}
                   </div>
                 )}
-                <MyFields fields={fields} lang={lang} today={today} nameOf={fieldName} onOpen={openField} onAdd={newField}
+                <MyFields fields={fields} lang={lang} today={today} nameOf={fieldName} onOpen={openField} onAdd={newField} hoverId={hoverId} onHover={setHoverId}
                           onDelete={(id) => setFields((list) => removeField(list, id, userId))} />
                 {fields.length === 0 && sampleButtons}
               </>
@@ -270,7 +326,6 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
             {view === 'home' && (
               <>
-                <h2>{t('addField', lang)}</h2>
                 <ol className="steps" aria-label={t('addField', lang)}>
                   <li className={field.polygon ? 'done' : 'cur'}>{t('stepDraw', lang)}</li>
                   <li className={field.polygon ? 'cur' : ''}>{t('stepDetails', lang)}</li>
@@ -300,15 +355,9 @@ function Workspace({ session, settings, setSettings, onLogout }) {
           {view === 'dashboard' && result && advice && (
             <>
               <div className="dash-head">
-                <button className="icon-btn" onClick={() => setView('fields')} aria-label={t('back', lang)}><Icon name="arrowLeft" /></button>
-                <div className="dash-title">
-                  <strong>{fieldName(field)}</strong>
-                  <span className="muted small">
-                    {[field.crop && CROP_NAMES[field.crop]?.[lang],
-                      result.facts?.days_after_sowing != null && t('daysAfterSowing', lang, { n: result.facts.days_after_sowing })]
-                      .filter(Boolean).join(' · ')}
-                  </span>
-                </div>
+                <button className="link-btn back-btn" onClick={() => setView('fields')}>
+                  <Icon name="arrowLeft" size={18} /> {t('myFields', lang)}
+                </button>
               </div>
               <StatusCard key={`${lang}|${advice[lang].text}`}
                           result={result} advice={advice} lang={lang} improving={improving}
@@ -329,25 +378,38 @@ function Workspace({ session, settings, setSettings, onLogout }) {
                 </div>
               )}
               {layer === 'ndvi' && overlayInfo && (
-                <div className="legend" dir="ltr"><span>0</span><span className="ramp" /><span>0.8+</span></div>
+                // the colour scale in words, with this field's typical greenness marked on it (scale ends at 0.8)
+                <div className={`legend ${lang === 'ur' ? 'urdu' : ''} ${settings.colorSafe ? 'cb' : ''}`}>
+                  <div className="ramp-wrap">
+                    <span className="ramp" />
+                    {result.zones?.ndvi_median != null && (
+                      <span className="ramp-mark" style={{ insetInlineStart: `${Math.max(0, Math.min(100, (result.zones.ndvi_median / 0.8) * 100))}%` }}>
+                        <span>{t('yourField', lang)}</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="ramp-ends"><span>{t('legendLow', lang)}</span><span>{t('legendHigh', lang)}</span></div>
+                </div>
               )}
               {layer === 'zones' && overlayInfo && (
-                <div className="legend zones" dir="ltr">
-                  <span className="sw weak" /> {t('zoneWeak', lang)} <span className="sw normal" /> {t('zoneNormal', lang)} <span className="sw strong" /> {t('zoneStrong', lang)}
+                <div className={`legend ${lang === 'ur' ? 'urdu' : ''} ${settings.colorSafe ? 'cb' : ''}`}>
+                  <div className="zone-keys">
+                    <span><span className="sw weak" /> {t('zoneWeak', lang)}</span>
+                    <span><span className="sw normal" /> {t('zoneNormal', lang)}</span>
+                    <span><span className="sw strong" /> {t('zoneStrong', lang)}</span>
+                  </div>
+                  <p className="small muted">{t('zoneNote', lang)}</p>
                 </div>
               )}
 
-              <div dir="ltr">
-                {result.ndvi && <NdviChart series={result.ndvi.series} lang={lang} />}
-                {result.water_balance && <WaterChart balance={result.water_balance} lang={lang} today={today} />}
-                {result.weather && <WeatherStrip weather={result.weather} lang={lang} />}
-              </div>
+              <FieldCharts result={result} lang={lang} today={today} />
               <FieldDiary field={field} lang={lang} today={today} />
               {result.note_codes?.length > 0 && (
                 <ul className="notes">{result.note_codes.map((n) => <li key={n.code}>{t(`note_${n.code}`, lang, n)}</li>)}</ul>
               )}
             </>
           )}
+            </div>
           </aside>
         </main>
       </div>
@@ -363,6 +425,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('big-text', settings.bigText)
   }, [settings.bigText])
+  // Light / Dark chosen in settings; "auto" leaves it to the phone's own setting
+  useEffect(() => {
+    const root = document.documentElement
+    if (settings.theme === 'light' || settings.theme === 'dark') root.dataset.theme = settings.theme
+    else delete root.dataset.theme
+  }, [settings.theme])
 
   const handleLogout = () => {
     logOut()
