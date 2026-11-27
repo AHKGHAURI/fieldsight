@@ -28,6 +28,7 @@ if (-not $SkipBuild) {
 Write-Host "Starting the app server on http://127.0.0.1:8000 (own window)..." -ForegroundColor Cyan
 $serverCmd = @"
 `$env:TRUST_PROXY='true'; `$env:TRUSTED_PROXY_HOPS='1'; `$env:MAX_CONCURRENT_ANALYSES='2'
+`$env:CORS_ORIGIN_REGEX='https://(fasal-nigehbaan|fieldsight)(-[a-z0-9-]+)?\.vercel\.app'
 Set-Location '$root\backend'
 & '.\.venv\Scripts\python.exe' -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 "@
@@ -44,4 +45,5 @@ Write-Host "Server is up. Sample fields are prepared in the background (about a 
 Write-Host ""
 Write-Host "Opening the public tunnel. Look for the line with  https://....trycloudflare.com  below:" -ForegroundColor Cyan
 Write-Host "Share that link. Keep this window open; Ctrl+C stops the public link." -ForegroundColor Yellow
+Write-Host "Vercel website too? In another window: scripts\deploy-website.ps1 -Backend <that link>" -ForegroundColor Yellow
 & $Cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000

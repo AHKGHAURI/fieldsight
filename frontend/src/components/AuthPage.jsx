@@ -92,7 +92,7 @@ export default function AuthPage({ lang, setLang, onAuth }) {
       </div>
 
       <main className="auth-card">
-        <div className="auth-brand"><Logo size={34} /><span>Fasal Nigehbaan</span></div>
+        <div className="auth-brand"><Logo size={34} /><span>FieldSight</span></div>
 
         {screen === 'form' && (
           <>

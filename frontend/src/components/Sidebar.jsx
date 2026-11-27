@@ -67,7 +67,7 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label={t('menu', lang)}>
         <div className="side-brand">
           <Logo size={38} />
-          <div><strong>Fasal Nigehbaan</strong><span>{t('cropHealth', lang)}</span></div>
+          <div><strong>FieldSight</strong><span>{t('cropHealth', lang)}</span></div>
           <button className="icon-btn side-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
 

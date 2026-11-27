@@ -1,4 +1,4 @@
-"""Fasal Nigehbaan API entry point. Run: uvicorn app.main:app --reload (from backend/)."""
+"""FieldSight API entry point. Run: uvicorn app.main:app --reload (from backend/)."""
 import hashlib
 import logging
 import time
@@ -72,7 +72,7 @@ async def lifespan(_app):
 
 app = FastAPI(
     lifespan=lifespan,
-    title="Fasal Nigehbaan API",
+    title="FieldSight API",
     description="Satellite crop health and irrigation advisory (decision support, not an irrigation controller).",
     version="0.4.0",
 )
@@ -80,6 +80,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
+    allow_origin_regex=config.CORS_ORIGIN_REGEX,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )

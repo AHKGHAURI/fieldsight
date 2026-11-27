@@ -4,7 +4,7 @@ import Icon from './Icon'
 /** Method, assumptions, limits and credits, in the farmer's language (credits stay in English: they are names). */
 const TEXT = {
   ur: {
-    title: 'فصل نگہبان کیسے کام کرتا ہے',
+    title: 'یہ ایپ کیسے کام کرتی ہے',
     steps: [
       ['سیٹلائٹ', 'یورپی خلائی ادارے کی مفت تصاویر، تقریباً ہر پانچ دن بعد۔ بادل، سائے اور پانی ہٹا کر ہر صاف تصویر سے فصل کی صحت ناپی جاتی ہے۔ اچانک کمی جو فوراً ٹھیک ہو جائے، دھند سمجھی جاتی ہے۔'],
       ['حصے', 'تازہ صاف تصویر بتاتی ہے کہ کھیت کا کون سا حصہ کمزور ہے اور کون سا مضبوط۔'],
@@ -23,7 +23,7 @@ const TEXT = {
     creditsTitle: 'ذرائع اور شکریہ',
   },
   roman_ur: {
-    title: 'Fasal Nigehbaan kaise kaam karta hai',
+    title: 'FieldSight kaise kaam karti hai',
     steps: [
       ['Satellite', 'Europe ke khalai idaray ki muft tasaveer, taqreeban har 5 din baad. Badal, saaye aur pani hata kar har saaf tasveer se fasal ki sehat naapi jati hai. Achanak kami jo foran theek ho jaye, dhund samjhi jati hai.'],
       ['Hissay', 'Taaza saaf tasveer batati hai ke khet ka kaun sa hissa kamzor hai aur kaun sa mazboot.'],
@@ -42,7 +42,7 @@ const TEXT = {
     creditsTitle: 'Zaraye aur shukriya',
   },
   en: {
-    title: 'How Fasal Nigehbaan works',
+    title: 'How FieldSight works',
     steps: [
       ['Satellite', 'Free Sentinel-2 images (10 m pixels, about every 5 days). Clouds, shadows and water are masked; crop health (NDVI) is computed for every clear image of your field. Sudden dips that recover are treated as haze.'],
       ['Zones', 'The latest clear image shows which parts of the field are weaker or stronger.'],

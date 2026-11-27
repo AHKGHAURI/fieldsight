@@ -1,4 +1,6 @@
-# Fasal Nigehbaan — Satellite Crop Health & Irrigation Advisor
+# FieldSight — Satellite Crop Health & Irrigation Advisor
+
+*Formerly "Fasal Nigehbaan" (the repository keeps that name).*
 
 > "We watch your field from space every few days and tell you, in Urdu, whether your crop is healthy and when it needs water."
 
@@ -98,8 +100,8 @@ Requirements: Python 3.12+ and Node.js 20+. API keys are optional (without them:
 
 **One container (app + API on port 8000):**
 ```bash
-docker build -t fasal-nigehbaan .
-docker run -p 8000:8000 --env-file .env -v fasal-data:/app/backend/storage -v fasal-cache:/app/backend/cache fasal-nigehbaan
+docker build -t fieldsight .
+docker run -p 8000:8000 --env-file .env -v fasal-data:/app/backend/storage -v fasal-cache:/app/backend/cache fieldsight
 ```
 
 **Development:**

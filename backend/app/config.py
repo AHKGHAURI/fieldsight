@@ -58,6 +58,9 @@ TTS_REQUIRE_SIGNATURE = os.getenv("TTS_REQUIRE_SIGNATURE", "true").strip().lower
 # Frontend origins allowed to call the API (comma-separated)
 CORS_ORIGINS = [o.strip() for o in os.getenv(
     "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
+# Optional pattern for sites with changing addresses, e.g. every Vercel deployment of the website:
+#   CORS_ORIGIN_REGEX=https://(fasal-nigehbaan|fieldsight)(-[a-z0-9-]+)?\.vercel\.app
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
 
 CACHE_DIR = Path(os.getenv("CACHE_DIR", BACKEND_DIR / "cache"))
 # Built frontend (npm run build). If this folder exists, the API also serves the app from "/" (one

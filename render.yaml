@@ -2,7 +2,7 @@
 # The public website is on Vercel and calls this service's /api/* directly (see docs/deploy.md).
 services:
   - type: web
-    name: fasal-nigehbaan-api
+    name: fieldsight-api
     runtime: docker
     plan: free
     region: oregon            # next to the Sentinel-2 data (AWS us-west-2): fast satellite reads
@@ -24,7 +24,7 @@ services:
         value: "true"
       - key: ADVICE_SIGNING_KEY
         generateValue: true
-      - key: CORS_ORIGINS       # set to the Vercel URL, e.g. https://fasal-nigehbaan.vercel.app
+      - key: CORS_ORIGINS       # set to the Vercel URL, e.g. https://fieldsight.vercel.app
         sync: false
       - key: GEMINI_API_KEY     # optional: AI wording + server voice (templates and phone voice without it)
         sync: false
