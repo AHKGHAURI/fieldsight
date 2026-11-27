@@ -1,5 +1,26 @@
 # Deploying the public demo
 
+## Live now (since 27 Nov 2026): everything on Vercel, no laptop needed
+- Website: https://fieldsight-sigma.vercel.app (Vercel project `fieldsight`, root `frontend`)
+- Backend: https://fieldsight-api.vercel.app (Vercel project `fieldsight-api`, root `backend`, FastAPI preset)
+- Both follow branch `feature/server-accounts` (switch to `main` after merging); every push redeploys them.
+
+Backend on Vercel (serverless Python, Hobby plan: 300 s per request, 2 GB memory):
+- `backend/index.py` is the entrypoint. A build step (`backend/vercel.json`) copies `libexpat.so.1` from Vercel's
+  build machine, because rasterio's Linux wheel needs it and the Python runtime lacks it; `index.py` loads it first.
+- With `VERCEL=1` the cache and database live in `/tmp` (not kept between instances): **accounts are demo-only
+  there**; guest mode, samples, analysis, voice and Season Replay all work. The sample fields' satellite data ships
+  in `backend/app/data/seed`, so samples never download satellite images.
+- Settings in `fieldsight-api`: `TRUST_PROXY=true`, `CORS_ORIGIN_REGEX`, and secrets `ADVICE_SIGNING_KEY`,
+  `GEMINI_API_KEY`, `GROQ_API_KEY` (keys are trimmed, so a trailing newline from pasting is harmless).
+- Website setting in `fieldsight`: `VITE_API_BASE=https://fieldsight-api.vercel.app` (type **Config**).
+- Measured: new field 3.5 s (vs 40-60 s from Pakistan), samples 1-3 s, first voice ~6 s.
+
+---
+
+## Earlier setups (kept as fallbacks)
+
+
 ## Used now: this PC + Cloudflare quick tunnel (no account, no card)
 Render and most free hosts now ask for a card; Hugging Face's free tier no longer runs Docker. So the demo runs on
 this PC and is shared through a free Cloudflare quick tunnel. The backend serves the website and the API together,
