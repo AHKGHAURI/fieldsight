@@ -39,3 +39,16 @@ def test_shipped_seed_covers_every_sample_field():
         scenes = list((cache.SEED_DIR / "scenes" / fid).glob("*.npz"))
         assert len(scenes) >= 20, s["id"]
     assert list(Path(cache.SEED_DIR / "weather_past").glob("*.json"))
+
+
+def test_pasted_keys_are_trimmed(monkeypatch):
+    """A key pasted with a trailing newline made every Gemini call fail (invalid header value)."""
+    monkeypatch.setenv("GEMINI_API_KEY", "  abc123\n")
+    monkeypatch.setenv("ADVICE_SIGNING_KEY", "sig-key\r\n")
+    try:
+        importlib.reload(config)
+        assert config.GEMINI_API_KEY == "abc123" and config.ADVICE_SIGNING_KEY == "sig-key"
+    finally:
+        monkeypatch.delenv("GEMINI_API_KEY")
+        monkeypatch.delenv("ADVICE_SIGNING_KEY")
+        importlib.reload(config)

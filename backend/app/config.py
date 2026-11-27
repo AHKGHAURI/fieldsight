@@ -26,8 +26,8 @@ OPEN_METEO_HISTORICAL_URL = os.getenv(
     "OPEN_METEO_HISTORICAL_URL", "https://historical-forecast-api.open-meteo.com/v1/forecast")
 
 # Optional keys: the app degrades gracefully without them
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()  # pasted keys often carry a trailing newline/space
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()  # pasted keys often carry a trailing newline/space
 # Model names checked against each provider's model list on 2026-11-16; override in .env if they change
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
@@ -59,7 +59,7 @@ TRUST_PROXY = os.getenv("TRUST_PROXY", "false").strip().lower() in ("1", "true",
 TRUSTED_PROXY_HOPS = max(1, int(os.getenv("TRUSTED_PROXY_HOPS", "1")))
 # The voice endpoint only speaks advice text signed by this server (see signing.py). Key: any long
 # random string; if empty, one is generated and kept in CACHE_DIR/signing.key.
-ADVICE_SIGNING_KEY = os.getenv("ADVICE_SIGNING_KEY", "")
+ADVICE_SIGNING_KEY = os.getenv("ADVICE_SIGNING_KEY", "").strip()  # pasted keys often carry a trailing newline/space
 TTS_REQUIRE_SIGNATURE = os.getenv("TTS_REQUIRE_SIGNATURE", "true").strip().lower() in ("1", "true", "yes")
 
 # Frontend origins allowed to call the API (comma-separated)
