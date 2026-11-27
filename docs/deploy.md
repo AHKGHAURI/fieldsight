@@ -1,5 +1,24 @@
 # Deploying the public demo
 
+## Used now: this PC + Cloudflare quick tunnel (no account, no card)
+Render and most free hosts now ask for a card; Hugging Face's free tier no longer runs Docker. So the demo runs on
+this PC and is shared through a free Cloudflare quick tunnel. The backend serves the website and the API together,
+so there is **one public link** (no Vercel, no CORS).
+
+1. Once: put `cloudflared-windows-amd64.exe` (official release, github.com/cloudflare/cloudflared) at
+   `..\tools\cloudflared.exe` (a `tools` folder next to the project folder).
+2. From the project folder:
+   `powershell -ExecutionPolicy Bypass -File scripts\start-public-demo.ps1`
+   It builds the website, starts the server in its own window and prints the `https://….trycloudflare.com` link.
+3. Share that link. It works only while the PC is on and both windows are open; it **changes on every restart**.
+   Keep the PC plugged in and set to never sleep. Start it 5+ minutes before judges look.
+
+Tested 27 Nov 2026 through the public link: dashboard 0.4 s, voice 0.8 s, Season Replay 0.4 s, slider 0.8 s.
+
+---
+
+## Alternative: Vercel (website) + Render (backend)
+
 The website runs on **Vercel**; the Python backend runs on **Render** (free plan, Docker, built from this private
 GitHub repo, so the code stays private). The website calls the backend URL directly (CORS), so slow first analyses
 never hit a proxy timeout.
