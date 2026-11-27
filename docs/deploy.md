@@ -15,6 +15,31 @@ so there is **one public link** (no Vercel, no CORS).
 
 Tested 27 Nov 2026 through the public link: dashboard 0.4 s, voice 0.8 s, Season Replay 0.4 s, slider 0.8 s.
 
+### Fixed backend address with ngrok (in use since 27 Nov)
+Live: website https://fieldsight-sigma.vercel.app → backend https://condiment-sleek-badness.ngrok-free.dev
+(Vercel `VITE_API_BASE`, type **Config**). After a PC restart: `scripts\start-public-demo.ps1 -NoTunnel`, then in the
+ngrok folder `.\ngrok.exe http --url=https://condiment-sleek-badness.ngrok-free.dev 8000`. Nothing to redeploy.
+Free plan: 1 GB data per month (resets on the 1st), no time limit; one demo visit ≈ 0.13 MB, plus 0.5 MB per voice play.
+
+The Cloudflare quick-tunnel link changes on every restart. ngrok's free plan (no card) gives one **static domain**
+that never changes, so Vercel's `VITE_API_BASE` is set once.
+1. Sign up at ngrok.com, download ngrok for Windows, then in your own terminal:
+   `ngrok config add-authtoken <your token>` (from the ngrok dashboard; never commit or share it).
+2. ngrok dashboard → **Domains** → claim the free static domain (e.g. `something.ngrok-free.app`).
+3. With the app server running on port 8000: `ngrok http --url=https://<your-domain> 8000`
+4. Vercel → Settings → Environment Variables → `VITE_API_BASE` = `https://<your-domain>` → Redeploy (once).
+
+ngrok's free plan shows a browser warning page unless a request carries `ngrok-skip-browser-warning`; the app sends
+it on every call (`frontend/src/lib/http.js`) and loads map images through the same helper.
+
+### Website on Vercel: https://fieldsight-sigma.vercel.app
+The website is also on Vercel (project `fieldsight`, root `frontend`, production branch `feature/server-accounts`,
+switch to `main` after merging). Its API address comes from the Vercel environment variable `VITE_API_BASE`
+(the tunnel link). The backend allows it through `CORS_ORIGIN_REGEX` (set by `start-public-demo.ps1`).
+**When the tunnel link changes:** Vercel → fieldsight → Settings → Environment Variables → edit `VITE_API_BASE`
+→ Deployments → ⋯ on the latest → Redeploy (Vercel may ask for an email code). Pushing to the production branch
+also redeploys. Tested 27 Nov through the Vercel address: dashboard 1.4 s, voice 1.2 s, replay 0.5 s, no errors.
+
 ---
 
 ## Alternative: Vercel (website) + Render (backend)

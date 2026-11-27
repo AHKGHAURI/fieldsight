@@ -10,12 +10,14 @@
 #>
 param(
   [string]$Cloudflared = (Join-Path $PSScriptRoot "..\..\tools\cloudflared.exe"),
-  [switch]$SkipBuild
+  [switch]$SkipBuild,
+  # Start only the server (when ngrok provides the public address in its own window)
+  [switch]$NoTunnel
 )
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 
-if (-not (Test-Path $Cloudflared)) {
+if (-not $NoTunnel -and -not (Test-Path $Cloudflared)) {
   throw "cloudflared not found at $Cloudflared. Download cloudflared-windows-amd64.exe from https://github.com/cloudflare/cloudflared/releases and pass -Cloudflared <path>."
 }
 
@@ -41,6 +43,11 @@ for ($i = 0; $i -lt 60; $i++) {
 }
 if (-not $ok) { throw "The server did not start; check its window for errors." }
 Write-Host "Server is up. Sample fields are prepared in the background (about a minute)." -ForegroundColor Green
+if ($NoTunnel) {
+  Write-Host "No tunnel started here. With ngrok, run this in the ngrok folder:" -ForegroundColor Yellow
+  Write-Host "  .\ngrok.exe http --url=https://condiment-sleek-badness.ngrok-free.dev 8000" -ForegroundColor Yellow
+  return
+}
 
 Write-Host ""
 Write-Host "Opening the public tunnel. Look for the line with  https://....trycloudflare.com  below:" -ForegroundColor Cyan
