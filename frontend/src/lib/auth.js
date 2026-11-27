@@ -10,7 +10,7 @@
 
 import { loadFields, saveFields } from './storage'
 
-const BASE = import.meta.env.VITE_API_BASE ?? ''
+import { apiFetch } from './http'
 const LEGACY_USERS_KEY = 'fn.users.v1' // accounts of the browser-only version (only read for moving)
 const SESSION_KEY = 'fn.session.v1'
 
@@ -42,7 +42,7 @@ function write(key, value) {
 async function post(path, body, token) {
   let r
   try {
-    r = await fetch(`${BASE}${path}`, {
+    r = await apiFetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body ?? {}),
@@ -174,7 +174,7 @@ async function moveLegacyAccount(legacy, password, failCode) {
   const session = toSession(res)
   const fields = loadFields(legacy.id)
   for (const f of fields) {
-    await fetch(`${BASE}/api/fields/${encodeURIComponent(f.id)}`, {
+    await apiFetch(`/api/fields/${encodeURIComponent(f.id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
       body: JSON.stringify(f),

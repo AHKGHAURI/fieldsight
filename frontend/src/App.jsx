@@ -8,7 +8,8 @@ import Icon from './components/Icon'
 import MyFields from './components/MyFields'
 import StatusCard from './components/StatusCard'
 import Sidebar from './components/Sidebar'
-import { analyze, getAdvice, getSamples, imageUrl } from './lib/api'
+import { analyze, getAdvice, getSamples } from './lib/api'
+import { useApiImage } from './lib/useApiImage'
 import { m2ToAcres, polygonAreaM2 } from './lib/geo'
 import { getSession, logOut } from './lib/auth'
 import { CROP_NAMES, LANGS, t } from './lib/i18n'
@@ -197,9 +198,12 @@ function Workspace({ session, settings, setSettings, onLogout }) {
 
   const acres = field.polygon ? m2ToAcres(polygonAreaM2(field.polygon)) : 0
   const overlayInfo = result?.zones?.overlay
-  const overlay = view === 'dashboard' && overlayInfo && layer !== 'off'
-    ? { url: imageUrl(layer === 'zones' ? overlayInfo.zones_url : overlayInfo.ndvi_url), bounds: overlayInfo.bounds }
+  // Loaded through apiFetch (blob: URL) so tunnels with a browser warning page still deliver the image
+  const overlayPath = view === 'dashboard' && overlayInfo && layer !== 'off'
+    ? (layer === 'zones' ? overlayInfo.zones_url : overlayInfo.ndvi_url)
     : null
+  const overlayUrl = useApiImage(overlayPath)
+  const overlay = overlayUrl ? { url: overlayUrl, bounds: overlayInfo.bounds } : null
   const langDir = LANGS.find((l) => l.id === lang)?.dir ?? 'ltr'
 
   const viewTitle = { home: t('addField', lang), fields: t('myFields', lang), dashboard: field.name, about: t('about', lang),

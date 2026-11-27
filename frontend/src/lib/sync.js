@@ -11,7 +11,7 @@
 import { getSession } from './auth'
 import { loadFields, saveFields, setFieldChangeHandler } from './storage'
 
-const BASE = import.meta.env.VITE_API_BASE ?? ''
+import { apiFetch } from './http'
 const SYNCED_KEY = 'fn.synced.v1' // per user: ids known to be on the server
 const DELETED_KEY = 'fn.deleted.v1' // per user: ids deleted here, not yet confirmed by the server
 
@@ -23,7 +23,7 @@ function writeSet(key, userId, set) {
 }
 
 async function api(method, path, session, body) {
-  const r = await fetch(`${BASE}${path}`, {
+  const r = await apiFetch(path, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
     body: body === undefined ? undefined : JSON.stringify(body),

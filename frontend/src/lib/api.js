@@ -1,9 +1,9 @@
 // Client for the FastAPI backend. In dev, Vite proxies /api to port 8000.
+import { apiFetch } from './http'
 import { forApi } from './irrigation'
-const BASE = import.meta.env.VITE_API_BASE ?? ''
 
 async function request(path, options = {}) {
-  const r = await fetch(`${BASE}${path}`, {
+  const r = await apiFetch(path, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...(options.headers ?? {}) },
   })
@@ -45,12 +45,11 @@ export const getAdvice = (facts) =>
     }),
   })
 
-export const imageUrl = (path) => `${BASE}${path}`
 
 /** Server text-to-speech (Gemini). Returns an audio Blob (WAV). `sig` is the signature the server sent
     with the advice text (advice[lang].sig): the voice only reads advice the server wrote. */
 export async function getSpeech(text, lang, sig) {
-  const r = await fetch(`${BASE}/api/tts`, {
+  const r = await apiFetch('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, lang, sig }),
