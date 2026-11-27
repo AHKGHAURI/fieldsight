@@ -13,7 +13,7 @@ from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Respon
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import accounts, config, samples
-from .cache import AdviceCache, DailyCache, SceneCache, prune
+from .cache import AdviceCache, DailyCache, SceneCache, install_seed, prune
 from .clock import today_pk
 from .advisor import build_all
 from .llm import build_advice_llm
@@ -98,6 +98,14 @@ async def log_requests(request, call_next):
 
 analysis_slots = threading.BoundedSemaphore(max(1, config.MAX_CONCURRENT_ANALYSES))
 daily_cache = DailyCache(config.CACHE_DIR)
+if config.SEED_CACHE:  # sample fields' satellite data shipped with the code (fast samples on a fresh host)
+    try:
+        if (n := install_seed(config.CACHE_DIR)):
+            log.info("installed %s shipped cache files into %s", n, config.CACHE_DIR)
+    except OSError:
+        log.exception("could not install the shipped sample cache")
+if config.ON_VERCEL and not config.ADVICE_SIGNING_KEY:
+    log.warning("ADVICE_SIGNING_KEY is not set: each Vercel instance makes its own key, so voice may fail (403)")
 RESULT_VERSION = "6"  # 5: zones leave out the field-edge pixels; 6: replay reports saved irrigations and pump hours
 scene_cache = SceneCache(config.CACHE_DIR)
 advice_cache = AdviceCache(config.CACHE_DIR, ttl_s=24 * 3600)

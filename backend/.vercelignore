@@ -1,0 +1,7 @@
+# Keep the Vercel bundle small: no local env, caches, database or tests
+.venv
+cache
+storage
+tests
+**/__pycache__
+.pytest_cache

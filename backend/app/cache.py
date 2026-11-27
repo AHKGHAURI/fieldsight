@@ -5,6 +5,7 @@
 """
 import json
 import os
+import shutil
 import tempfile
 import time
 from pathlib import Path
@@ -184,3 +185,28 @@ def prune(root: Path, now: float | None = None) -> dict:
             if now - f.stat().st_mtime > TMP_MAX_AGE:
                 drop(f, "tmp")
     return removed
+
+
+SEED_DIR = Path(__file__).parent / "data" / "seed"
+
+
+def install_seed(cache_dir: Path, seed_dir: Path = SEED_DIR) -> int:
+    """Copy shipped cache files (the sample fields' satellite scenes and past-season weather) into the cache.
+
+    On hosts without a lasting disk (Vercel) this makes "Try a sample field" fast on a fresh instance: the
+    satellite images are already there, only the quick STAC search and weather calls remain. Files already in
+    the cache are never overwritten. Returns how many files were copied.
+    """
+    if not seed_dir.is_dir():
+        return 0
+    copied = 0
+    for src in seed_dir.rglob("*"):
+        if not src.is_file():
+            continue
+        dst = Path(cache_dir) / src.relative_to(seed_dir)
+        if dst.exists():
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)  # keeps the file time, so TTL checks see the original age
+        copied += 1
+    return copied

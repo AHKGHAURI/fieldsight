@@ -8,6 +8,13 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(BACKEND_DIR.parent / ".env")
 
+# Vercel sets VERCEL=1. There the code folder is read-only and only /tmp is writable (not kept between
+# instances), and nothing runs between requests: so caches and the database go to /tmp and the background
+# warm-up / cleanup are off by default. The sample fields' satellite data ships in app/data/seed instead.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+_WRITABLE = Path("/tmp/fieldsight") if ON_VERCEL else BACKEND_DIR
+_BG_DEFAULT = "false" if ON_VERCEL else "true"
+
 # Data sources (no account needed)
 STAC_URL = os.getenv("STAC_URL", "https://earth-search.aws.element84.com/v1")
 # Collection 1: consistent reprocessing with correct offset metadata (see PROGRESS.md, Test B)
@@ -62,19 +69,22 @@ CORS_ORIGINS = [o.strip() for o in os.getenv(
 #   CORS_ORIGIN_REGEX=https://(fasal-nigehbaan|fieldsight)(-[a-z0-9-]+)?\.vercel\.app
 CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
 
-CACHE_DIR = Path(os.getenv("CACHE_DIR", BACKEND_DIR / "cache"))
+CACHE_DIR = Path(os.getenv("CACHE_DIR", _WRITABLE / "cache"))
 # Built frontend (npm run build). If this folder exists, the API also serves the app from "/" (one
 # container, same address, no CORS needed). In development the Vite server serves it instead.
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BACKEND_DIR.parent / "frontend" / "dist"))
 # Delete old cache entries at start-up and then daily (see cache.prune); "false" to manage it yourself
-CACHE_PRUNE = os.getenv("CACHE_PRUNE", "true").strip().lower() in ("1", "true", "yes")
+CACHE_PRUNE = os.getenv("CACHE_PRUNE", _BG_DEFAULT).strip().lower() in ("1", "true", "yes")
 # Season Replay / water saved: what one hour of tubewell pumping delivers. 1 cusec (28.3 L/s) = 102 m3/h,
 # a common size in Punjab. Only used to translate saved water into pumping hours (stated in the app).
 PUMP_M3_PER_HOUR = float(os.getenv("PUMP_M3_PER_HOUR", "102"))
 # Analyse the sample fields at start-up and every few hours so "Try a sample field" is instant
-WARM_SAMPLES = os.getenv("WARM_SAMPLES", "true").strip().lower() in ("1", "true", "yes")
+WARM_SAMPLES = os.getenv("WARM_SAMPLES", _BG_DEFAULT).strip().lower() in ("1", "true", "yes")
+# Copy the shipped sample-field satellite data (app/data/seed) into the cache at start-up
+SEED_CACHE = os.getenv("SEED_CACHE", "true").strip().lower() in ("1", "true", "yes")
 # Accounts and saved fields (SQLite). Not a cache: back this file up; never delete it to "clear cache".
-DB_PATH = Path(os.getenv("DB_PATH", BACKEND_DIR / "storage" / "fasal.sqlite3"))
+# On Vercel /tmp is not kept: accounts there last only as long as one server instance (demo only).
+DB_PATH = Path(os.getenv("DB_PATH", _WRITABLE / "storage" / "fasal.sqlite3"))
 HTTP_TIMEOUT_S = float(os.getenv("HTTP_TIMEOUT_S", "10"))
 HEALTH_CACHE_S = float(os.getenv("HEALTH_CACHE_S", "60"))  # reuse /api/health answers this long
 
