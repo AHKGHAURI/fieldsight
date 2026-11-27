@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sfo1"],
+  "buildCommand": "mkdir -p vendor_libs && for d in /usr/lib64 /lib64 /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu; do if [ -e $d/libexpat.so.1 ]; then cp -L $d/libexpat.so.1 vendor_libs/ && break; fi; done; ls -la vendor_libs",
   "functions": {
     "index.py": { "maxDuration": 300 }
   }

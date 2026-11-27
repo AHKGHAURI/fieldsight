@@ -30,3 +30,6 @@ Thumbs.db
 
 # Local tool config
 .claude/
+
+# Copied in by the Vercel build step (see backend/vercel.json); never committed
+backend/vendor_libs/
