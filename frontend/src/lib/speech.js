@@ -42,15 +42,16 @@ async function speakBrowser(text, lang, onEnd) {
 
 /**
  * Speak text in 'ur' or 'en'. Returns 'server' | 'browser' | false (no voice available).
- * onEnd is called when playback finishes or fails.
+ * onEnd is called when playback finishes or fails. sig: the advice's signature for the server voice
+ * (without it the server refuses and the browser voice is used instead).
  */
-export async function speak(text, lang, { onEnd } = {}) {
+export async function speak(text, lang, { onEnd, sig } = {}) {
   stopSpeaking()
   const key = `${lang}|${text}`
   try {
     let url = audioCache.get(key)
     if (!url) {
-      url = URL.createObjectURL(await getSpeech(text, lang))
+      url = URL.createObjectURL(await getSpeech(text, lang, sig))
       audioCache.set(key, url)
     }
     const audio = new Audio(url)

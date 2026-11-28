@@ -1,19 +1,40 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from '../lib/api'
+import { useState } from 'react'
 import { LANGS, t } from '../lib/i18n'
+import { askPermission, DEFAULT_REMINDER, permission } from '../lib/reminder'
 import Icon from './Icon'
 import Logo from './Logo'
 
-function HealthPill({ lang }) {
-  const [status, setStatus] = useState('checking')
-  useEffect(() => {
-    getHealth().then((h) => setStatus(h.status)).catch(() => setStatus('offline'))
-  }, [])
-  const label = { checking: '…', ok: 'Online', degraded: 'Data issue', offline: 'Offline' }
+/** Daily reminder on/off and time. Turning it on asks the browser for notification permission. */
+function ReminderSetting({ lang, settings, setSettings }) {
+  const reminder = settings.reminder ?? DEFAULT_REMINDER
+  const [perm, setPerm] = useState(permission)
+  const [tried, setTried] = useState(false) // show "blocked" only after the farmer tapped the switch
+  const update = (patch) => setSettings((s) => ({ ...s, reminder: { ...(s.reminder ?? DEFAULT_REMINDER), ...patch } }))
+  const toggle = async () => {
+    if (reminder.on) return update({ on: false })
+    const p = await askPermission()
+    setPerm(p)
+    setTried(true)
+    if (p === 'granted') update({ on: true })
+  }
   return (
-    <span className={`pill pill-${status}`} title={`Server: ${status}`} lang={lang === 'ur' ? 'en' : undefined}>
-      <i className="pill-dot" aria-hidden="true" />{label[status] ?? status}
-    </span>
+    <div className="reminder-set">
+      <div className="foot-row">
+        <button className={`chip ${reminder.on ? 'on' : ''}`} aria-pressed={reminder.on} onClick={toggle}
+                disabled={perm === 'unsupported'}>
+          <Icon name="bell" size={14} /> {t('dailyReminder', lang)}
+        </button>
+        {reminder.on && (
+          <label className="small muted reminder-time">
+            {t('reminderTime', lang)}
+            <input type="time" value={reminder.time} dir="ltr" onChange={(e) => e.target.value && update({ time: e.target.value })} />
+          </label>
+        )}
+      </div>
+      {perm === 'denied' && tried && <p className="small warn">{t('reminderBlocked', lang)}</p>}
+      {perm === 'unsupported' && <p className="small muted">{t('reminderUnsupported', lang)}</p>}
+      {reminder.on && <p className="small muted">{t('reminderOpenNote', lang)}</p>}
+    </div>
   )
 }
 
@@ -30,9 +51,10 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
     <>
       {open && <div className="scrim" onClick={onClose} aria-hidden="true" />}
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label={t('menu', lang)}>
+        <div className="phulkari side-band" aria-hidden="true" />
         <div className="side-brand">
           <Logo size={38} />
-          <div><strong>Fasal Nigehbaan</strong><span>{t('cropHealth', lang)}</span></div>
+          <div><strong>FieldSight</strong><span>{t('cropHealth', lang)}</span></div>
           <button className="icon-btn side-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
 
@@ -55,11 +77,22 @@ export default function Sidebar({ lang, view, hasResult, session, settings, setS
                       onClick={() => setSettings((s) => ({ ...s, lang: l.id }))}>{l.label}</button>
             ))}
           </div>
+          <div className="theme-toggle lang-toggle" role="group" aria-label={t('theme', lang)}>
+            {[['light', 'themeLight'], ['dark', 'themeDark'], ['auto', 'themeAuto']].map(([id, key]) => (
+              <button key={id} className={`${(settings.theme ?? 'auto') === id ? 'on' : ''} ${lang === 'ur' ? 'urdu' : ''}`} aria-pressed={(settings.theme ?? 'auto') === id}
+                      onClick={() => setSettings((s) => ({ ...s, theme: id }))}>{t(key, lang)}</button>
+            ))}
+          </div>
           <div className="foot-row">
             <button className={`chip ${settings.bigText ? 'on' : ''}`} aria-pressed={settings.bigText}
                     onClick={() => setSettings((s) => ({ ...s, bigText: !s.bigText }))}>A+ {t('bigText', lang)}</button>
-            <HealthPill lang={lang} />
+            <button className={`chip ${settings.colorSafe ? 'on' : ''}`} aria-pressed={!!settings.colorSafe}
+                    onClick={() => setSettings((s) => ({ ...s, colorSafe: !s.colorSafe }))}>
+              <Icon name="eye" size={14} /> {t('colorSafe', lang)}
+            </button>
           </div>
+
+          <ReminderSetting lang={lang} settings={settings} setSettings={setSettings} />
 
           <div className="side-user">
             <span className="avatar" aria-hidden="true">{session.guest ? '?' : (session.name || '?').trim().charAt(0).toUpperCase()}</span>

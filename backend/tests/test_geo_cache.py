@@ -75,3 +75,54 @@ def test_offset_not_applied_twice():
     # Old 'sentinel-2-l2a' items: pixels already corrected, metadata still says -0.1 -> must use 0
     item, asset = _item(True)
     assert _scale_offset(item, asset) == (0.0001, 0.0)
+
+
+def test_prune_removes_old_entries_by_kind_and_keeps_the_rest(tmp_path):
+    import os
+    from app.cache import DAY, prune
+    now = 1_000_000_000.0
+
+    def make(rel, age_days):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"x")
+        os.utime(p, (now - age_days * DAY, now - age_days * DAY))
+        return p
+
+    old_daily, new_daily = make("daily/a.json", 8), make("daily/b.json", 1)
+    old_weather = make("weather/w.json", 3)
+    tts_kept, tts_old = make("tts/v.wav", 20), make("tts/old.wav", 31)
+    stale_field = [make("scenes/f1/s1.npz", 500), make("scenes/f1/s2.npz", 401)]
+    live_field = [make("scenes/f2/s1.npz", 500), make("scenes/f2/s2.npz", 10)]  # one recent scene keeps them all
+    tmp_old, key = make("daily/x.tmp", 2), make("signing.key", 900)
+
+    removed = prune(tmp_path, now=now)
+    assert not old_daily.exists() and new_daily.exists() and not old_weather.exists()
+    assert tts_kept.exists() and not tts_old.exists()
+    assert not any(p.exists() for p in stale_field) and not (tmp_path / "scenes/f1").exists()
+    assert all(p.exists() for p in live_field)
+    assert not tmp_old.exists() and key.exists()
+    assert removed["scenes"] == 2 and removed["tts"] == 1
+
+
+def test_past_season_weather_goes_to_the_long_lived_cache(tmp_path, monkeypatch):
+    """Season Replay of a past season: observed weather never changes, so it is kept for weeks, not an hour."""
+    from datetime import date
+
+    from app import config, weather
+
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(weather, "today_pk", lambda: date(2026, 11, 24))
+    calls = []
+
+    def fake_request(lat, lon, past_days, today):
+        calls.append(today)
+        return [{"date": today.isoformat(), "et0": 3.0, "rain": 0.0, "tmax": 20, "tmin": 8}]
+
+    monkeypatch.setattr(weather, "_request", fake_request)
+    weather.fetch_daily(31.3, 73.2, 140, today=date(2026, 4, 21))   # last season: all observed
+    weather.fetch_daily(31.3, 73.2, 140, today=date(2026, 4, 21))
+    assert len(calls) == 1
+    assert list((tmp_path / "weather_past").iterdir()) and not (tmp_path / "weather").exists()
+    weather.fetch_daily(31.3, 73.2, 14, today=date(2026, 11, 24))   # current: includes forecasts
+    assert list((tmp_path / "weather").iterdir())

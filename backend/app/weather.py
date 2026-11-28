@@ -8,7 +8,8 @@ from datetime import date, timedelta
 import httpx
 
 from . import config
-from .cache import WeatherCache
+from .cache import PastWeatherCache, WeatherCache
+from .clock import today_pk
 
 
 class WeatherError(RuntimeError):
@@ -21,10 +22,14 @@ def fetch_daily(lat: float, lon: float, past_days: int, today: date | None = Non
 
     Each row: {date, et0, rain, tmax, tmin, is_forecast}. Today counts as forecast (the day is not over).
     """
-    today = today or date.today()
+    today = today or today_pk()
     past_days = max(1, int(past_days))  # no upper cap: _request picks the historical API when needed
     lat, lon = round(lat, 2), round(lon, 2)  # ~1 km grid: nearby fields share one cached request
-    cache = cache or WeatherCache(config.CACHE_DIR, config.WEATHER_CACHE_TTL_S)
+    if cache is None:
+        # Every row (including the "forecast" days after `today`) already happened: observed data never changes
+        all_past = today + timedelta(days=config.WEATHER_FORECAST_DAYS) < today_pk()
+        cache = (PastWeatherCache(config.CACHE_DIR, config.WEATHER_PAST_TTL_S) if all_past
+                 else WeatherCache(config.CACHE_DIR, config.WEATHER_CACHE_TTL_S))
     key = f"{lat}_{lon}_{past_days}_{today.isoformat()}"
 
     rows = cache.get(key)
@@ -43,7 +48,7 @@ def _request(lat: float, lon: float, past_days: int, today: date) -> list[dict]:
     # Use the forecast API only when the whole window fits in its 92-day past limit AND today is real.
     # Otherwise (Season Replay, or a sowing > 92 days ago) use the historical-forecast API, which stores
     # the forecast as it was issued on that date — matching what a farmer would have seen.
-    use_forecast = past_days <= config.WEATHER_PAST_DAYS_MAX and today >= date.today()
+    use_forecast = past_days <= config.WEATHER_PAST_DAYS_MAX and today >= today_pk()
     if use_forecast:
         url = config.OPEN_METEO_URL
         params = {

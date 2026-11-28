@@ -4,7 +4,15 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fasal Nigehbaan</title>
+    <title>FieldSight</title>
+    <meta name="description" content="FieldSight: satellite crop health and irrigation advice in Urdu, Roman Urdu and English." />
+    <script>
+      // Apply a Light / Dark choice from the settings before the page paints (no flash on load)
+      try {
+        const t = JSON.parse(localStorage.getItem('fn.settings.v1') || '{}').theme
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch { /* storage blocked: follow the phone */ }
+    </script>
     <meta name="theme-color" content="#0d2f1e" />
     <!-- Nastaliq script for readable Urdu (Google Fonts, SIL Open Font License) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

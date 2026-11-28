@@ -5,7 +5,7 @@ import Icon from './Icon'
 const STATUS_KEY = { green: 'statusGreen', yellow: 'statusYellow', red: 'statusRed' }
 
 /** Cards for every saved field: name, crop and size, last known status, open and delete. */
-export default function MyFields({ fields, lang, onOpen, onDelete, onAdd }) {
+export default function MyFields({ fields, lang, today, nameOf = (f) => f.name, onOpen, onDelete, onAdd, hoverId, onHover }) {
   if (!fields.length) {
     return (
       <div className="empty">
@@ -22,12 +22,16 @@ export default function MyFields({ fields, lang, onOpen, onDelete, onAdd }) {
         const acres = f.polygon ? m2ToAcres(polygonAreaM2(f.polygon)) : null
         const meta = [f.crop && CROP_NAMES[f.crop]?.[lang], acres != null && `${acres.toFixed(1)} ${t('acres', lang)}`].filter(Boolean).join(' · ')
         return (
-          <li key={f.id}>
-            <button className="field-card" onClick={() => onOpen(f)}>
+          <li key={f.id} onMouseEnter={() => onHover?.(f.id)} onMouseLeave={() => onHover?.(null)}>
+            <button className={`field-card ${f.id === hoverId ? 'hl' : ''}`} onClick={() => onOpen(f)}
+                    onFocus={() => onHover?.(f.id)} onBlur={() => onHover?.(null)}>
               <span className={`dot dot-${f.lastStatus ?? 'none'}`} aria-hidden="true" />
               <span className="field-text">
-                <strong>{f.name || 'Field'}</strong>
+                <strong>{nameOf(f) || 'Field'}</strong>
                 <small className="muted">{meta}</small>
+                {f.lastChecked === today && (
+                  <small className="checked-today"><Icon name="check" size={14} /> {t('checkedToday', lang)}</small>
+                )}
               </span>
               {f.lastStatus && <span className={`tag tag-${f.lastStatus}`}>{t(STATUS_KEY[f.lastStatus], lang)}</span>}
               <Icon name="chevron" size={18} />

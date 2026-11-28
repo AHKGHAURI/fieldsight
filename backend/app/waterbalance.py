@@ -80,6 +80,10 @@ def run_balance(days: list[dict], crop: str, sowing_date: date, soil: str, today
         })
         if not d["is_forecast"]:
             depletion_now = dep
+        elif irrigated and day == today:
+            # Today is still "forecast" (the day isn't over), but an irrigation logged today has
+            # already refilled the soil: "now" must include it, or the advice keeps saying "irrigate today"
+            depletion_now = dep
         elif irrigate_by is None and dep >= raw:
             irrigate_by = d["date"]
 
@@ -104,4 +108,49 @@ def run_balance(days: list[dict], crop: str, sowing_date: date, soil: str, today
         # net depth to bring the root zone back to field capacity, rounded to 5 mm
         "suggested_depth_mm": None if depth_basis is None else int(5 * round(depth_basis / 5)),
         "daily": rows,
+    }
+
+
+def simulate_season(days: list[dict], crop: str, sowing_date: date, soil: str, policy: str,
+                    every_days: int = 10, depth_mm: float = 75.0, p: float = P_DEFAULT) -> dict:
+    """Replay a past season day by day with real weather under one irrigation policy (Season Replay).
+
+    policy "app":   irrigate on the day the soil-water deficit reaches RAW (what the app would advise).
+    policy "fixed": irrigate every `every_days` days after sowing, whatever the soil (a habit schedule).
+    Each irrigation applies `depth_mm` (a typical flood irrigation). Water beyond the deficit drains below
+    the roots and is counted as lost. A "stress day" ends with the deficit above RAW.
+    days: rows with date, et0, rain (past, observed). The soil is full at sowing.
+    """
+    if crop not in CROPS:
+        raise WaterBalanceError(f"Unknown crop '{crop}'")
+    if soil not in SOIL_TAW_PER_M:
+        raise WaterBalanceError(f"Unknown soil '{soil}'")
+    if policy not in ("app", "fixed"):
+        raise WaterBalanceError(f"Unknown policy '{policy}'")
+    taw = SOIL_TAW_PER_M[soil] * CROPS[crop]["root_depth_m"]
+    raw = p * taw
+    dep, last_irrigation = 0.0, sowing_date
+    rows, events, stress_days, lost = [], [], 0, 0.0
+    for d in days:
+        day = date.fromisoformat(d["date"])
+        das = (day - sowing_date).days
+        if das < 0:
+            continue
+        kc, _ = kc_for(crop, das)
+        dep = min(max(dep + kc * d["et0"] - effective_rain(d["rain"]), 0.0), taw)
+        due = dep >= raw if policy == "app" else das > 0 and (day - last_irrigation).days >= every_days
+        if due:
+            refill = min(depth_mm, dep)
+            lost += depth_mm - refill
+            events.append({"date": d["date"], "deficit_mm": round(dep, 1)})
+            dep -= refill
+            last_irrigation = day
+        if dep >= raw:
+            stress_days += 1
+        rows.append({"date": d["date"], "depletion_mm": round(dep, 1), "irrigated": due})
+    return {
+        "policy": policy, "taw_mm": round(taw, 1), "raw_mm": round(raw, 1),
+        "irrigations": events, "n_irrigations": len(events),
+        "water_mm": round(len(events) * depth_mm, 1), "lost_mm": round(lost, 1),
+        "stress_days": stress_days, "daily": rows,
     }
