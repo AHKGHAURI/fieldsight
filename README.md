@@ -1,5 +1,7 @@
 # FieldSight — Satellite Crop Health & Irrigation Advisor
 
+**Live demo: https://fieldsight-sigma.vercel.app** (works on a phone; no install, no sign-up: continue as guest).
+
 *Formerly "Fasal Nigehbaan". Repository: [github.com/AHKGHAURI/fieldsight](https://github.com/AHKGHAURI/fieldsight).*
 
 > "We watch your field from space every few days and tell you, in Urdu, whether your crop is healthy and when it needs water."
@@ -51,9 +53,9 @@ Limits: real weather stands in for forecasts (a best case), and the farmer is as
 This is **decision support**, not an irrigation controller. NDVI shows crop vigour, not soil moisture.
 
 ## Try it in one minute
-1. Start the app (below) and open it.
-2. Continue as guest, then tap **Try a sample field**. It opens in under a second: the server analyses the sample
-   fields at start-up and every 3 hours, so the demo never waits for satellite reads.
+1. Open https://fieldsight-sigma.vercel.app (or run it yourself, below).
+2. Continue as guest, then tap **Try a sample field**. It opens in 1–3 seconds: the sample fields' satellite data
+   ships with the app, so the demo never waits for satellite downloads. Drawing your own field also works.
 3. Tap **Listen** to hear the advice, switch language in the menu, and scroll to the water chart and field diary.
 4. Back on the start screen, tap **Sample: last season's wheat** to open its Season Replay, and move the sliders.
 
@@ -83,9 +85,10 @@ flowchart LR
 ## What we have verified
 See [docs/validation.md](docs/validation.md) for details and for what is **not** yet validated.
 - NDVI values match our independent feasibility test (e.g. 22 Aug: 0.6426 vs 0.643); a hazy scene is flagged automatically.
-- Speed: first analysis of a new field 40–60 s (satellite reads from AWS us-west-2); same field later the same day
-  under 1 s; sample fields about 0.2 s.
-- 171 automated backend tests (rules, water balance, Season Replay, zones, AI checks, voice, accounts), run offline in CI.
+- Speed on the live demo (hosted in the US, next to the satellite data): a new field about 3.5 s, sample fields
+  1–3 s, first voice play about 6 s. From a server in Pakistan a new field takes 40–60 s; the same field later
+  the same day is under 1 s (cached).
+- 185 automated backend tests (rules, water balance, Season Replay, zones, AI checks, voice, accounts), run offline in CI.
 
 ## Limits (honest)
 - Sentinel-2 pixels are 10 m: fields under about 2 acres have few pixels, and many Punjab plots are about 1 acre.
@@ -94,6 +97,8 @@ See [docs/validation.md](docs/validation.md) for details and for what is **not**
 - Crop factors and soil water capacity are textbook FAO-56 values, not yet calibrated locally; no farmer field trial yet.
 - Canal turns (warabandi) are not modelled yet.
 - The daily reminder fires while the app is open (or the next time it is opened); no server push yet.
+- On the free live demo, accounts and saved fields are not kept between server restarts (guest mode, samples,
+  analysis, voice and Season Replay all work). A self-hosted server (Docker, below) keeps them.
 
 ## Run it
 Requirements: Python 3.12+ and Node.js 20+. API keys are optional (without them: template wording and browser voice).
@@ -101,7 +106,7 @@ Requirements: Python 3.12+ and Node.js 20+. API keys are optional (without them:
 **One container (app + API on port 8000):**
 ```bash
 docker build -t fieldsight .
-docker run -p 8000:8000 --env-file .env -v fasal-data:/app/backend/storage -v fasal-cache:/app/backend/cache fieldsight
+docker run -p 8000:8000 --env-file .env -v fieldsight-data:/app/backend/storage -v fieldsight-cache:/app/backend/cache fieldsight
 ```
 
 **Development:**
@@ -115,8 +120,12 @@ To serve the built app from the backend (http://localhost:8000), run `npm --pref
 ```
 backend/    FastAPI service: satellite, weather, water balance, rules, advice, voice, accounts, cache (+ tests)
 frontend/   React + Vite + Leaflet web app (Urdu / Roman Urdu / English, phone-first)
-docs/       Validation notes, demo script, screenshots
+docs/       Validation notes, demo script, deployment guide, screenshots
+scripts/    Windows helpers for running a public demo from a PC (fallback to the Vercel deployment)
+.github/    CI: backend tests, frontend lint and build on every pull request
 ```
+
+Deployment (both parts on Vercel's free plan, redeployed on every merge to `main`): see [docs/deploy.md](docs/deploy.md).
 
 ## Team workflow
 See [CONTRIBUTING.md](CONTRIBUTING.md): work on `feature/*` branches, pull requests into `develop`; `main` holds
@@ -143,3 +152,8 @@ The hackathon rules require every external API, dataset and library to be disclo
 | Google Gemini text-to-speech (`gemini-3.8-flash-tts`, voice "Kore") | Reading the advice aloud in Urdu / English | Google API terms; free tier |
 | Groq Whisper (`whisper-large-v3`) | Development check only: transcribing generated audio to confirm it is intelligible (not used by the app) | Groq terms |
 | Browser Web Speech API | Fallback voice if server audio fails | Built into browsers |
+| Vercel (Hobby plan) | Hosting the live website and the Python backend | Vercel terms; free plan |
+
+## Licence
+No open-source licence is granted: © 2026 the FieldSight team, all rights reserved. The code is public so judges
+and visitors can read it; please ask before reusing it.
