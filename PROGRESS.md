@@ -1,4 +1,4 @@
-# Progress Log — Fasal Nigehbaan (Satellite Crop Advisor)
+# Progress Log — FieldSight (formerly Fasal Nigehbaan), Satellite Crop Advisor
 
 Resume point: read the latest entry, then "Next steps".
 
@@ -264,7 +264,21 @@ Resume point: read the latest entry, then "Next steps".
   the sample's Urdu audio) → 0.1 s; console 404 for optional /farm.jpg (photo now opt-in).
 - Tests: 177 pass. Not deployed yet: needs push, Render Blueprint (user) and `vercel login` (user).
 
-## Next steps
+## 2026-11-25 to 2026-11-28 — Public demo, rename, final release
+- Live, all on Vercel's free plan: website https://fieldsight-sigma.vercel.app, backend
+  https://fieldsight-api.vercel.app (serverless Python; libexpat copied at build for rasterio; cache and database
+  in `/tmp`; sample data shipped in `backend/app/data/seed`). Render, Railway and Hugging Face needed a card or PRO;
+  the PC + Cloudflare/ngrok tunnel setups stay as fallbacks (docs/deploy.md).
+- Renamed to **FieldSight** (app and repo `AHKGHAURI/fieldsight`); repo made public after a history scan for secrets.
+- Merged the Punjab look (light/dark/auto theme, farmer-friendly charts) with the server-accounts work.
+- Final state on `main` (28 Nov): 185 backend tests pass, frontend lint (2 warnings) and build pass, both Vercel
+  projects deploy from `main`. All feature branches merged and deleted; history kept in commits and PRs.
+
+## Next steps (after the hackathon)
+- Keep accounts on a persistent database for the hosted demo (Vercel `/tmp` is wiped between instances).
+- Calibrate crop factors and soil water locally; model canal turns (warabandi); server push for reminders.
+
+## Next steps as written on Nov 16 (kept for the record)
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits
    https://github.com/AHKGHAURI/fasal-nigehbaan/invitations). Roles per CONTRIBUTING.md still to be assigned.

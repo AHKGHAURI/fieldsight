@@ -1,12 +1,13 @@
 # Demo script (about 3 minutes)
 
 **Before going on stage**
-- Start the server at least 2 minutes early (it pre-analyses the sample field at start-up).
-  Check the log line `sample faisalabad-sugarcane warm`.
-- Open the app once, continue as guest, set the language to Urdu, turn the volume up.
-- Timings from the full rehearsal (production build served by the backend, 24 Nov): sample dashboard 0.4 s,
-  water-saved card 0.6 s, first "Listen" 0.1 s, wheat replay 0.4 s, replay slider 0.6 s. Voice needs the
-  Gemini key on the server; without it the phone's own voice is used.
+- Open the live demo https://fieldsight-sigma.vercel.app a few minutes early (nothing to start: website and
+  backend both run on Vercel). Open a sample field and tap "Listen" once, so the first request on stage is warm.
+- Continue as guest, set the language to Urdu, turn the volume up.
+- Timings on the live demo (28 Nov): sample fields 1–3 s, a new field about 3.5 s, first "Listen" about 6 s
+  (instant after that). Earlier rehearsal on a local server (24 Nov): sample dashboard 0.4 s, wheat replay
+  0.4 s, replay slider 0.6 s. Voice needs the Gemini key on the server; without it the phone's own voice is used.
+- No internet on stage? Run it locally instead (README, "Run it").
 - Have a backup: the screenshot in `docs/images/` and a screen recording of the flow below.
 
 **1. The problem (30 s)**
