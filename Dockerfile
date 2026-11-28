@@ -1,6 +1,6 @@
 # FieldSight: one container serving the app and the API on the same address.
 #   docker build -t fieldsight .
-#   docker run -p 8000:8000 --env-file .env -v fasal-data:/app/backend/storage -v fasal-cache:/app/backend/cache fieldsight
+#   docker run -p 8000:8000 --env-file .env -v fieldsight-data:/app/backend/storage -v fieldsight-cache:/app/backend/cache fieldsight
 # Open http://localhost:8000. Keep the "storage" volume: it holds the accounts and saved fields.
 
 # 1) Build the frontend
