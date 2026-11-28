@@ -6,7 +6,7 @@ services:
     runtime: docker
     plan: free
     region: oregon            # next to the Sentinel-2 data (AWS us-west-2): fast satellite reads
-    branch: feature/server-accounts   # switch to main once the work is merged
+    branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/live
