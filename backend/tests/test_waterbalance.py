@@ -114,3 +114,13 @@ def test_weather_parse_fills_gaps():
                              "temperature_2m_max": [25, 26], "temperature_2m_min": [12, 13]}})
     assert rows[1]["et0"] == 2.0 and rows[1]["et0_filled"] is True
     assert rows[0]["rain"] == 0.0
+
+
+def test_irrigated_today_clears_irrigate_now():
+    """'I irrigated' pressed today (today counts as forecast) must refill the soil right away."""
+    rows = days(14, 7)
+    assert wheat(rows)["irrigate_now"] is True
+    r = wheat(rows, irrigations=[{"date": TODAY.isoformat(), "depth_mm": None}])
+    assert r["irrigate_now"] is False
+    assert r["depletion_now_mm"] < r["raw_mm"]
+    assert r["irrigate_by"] != TODAY.isoformat()

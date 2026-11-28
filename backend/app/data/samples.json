@@ -1,0 +1,91 @@
+{
+  "_note": "Sample fields for first-time users and demos ('Try a sample field'). Real field boundaries traced on Esri imagery near Faisalabad. The crop was inferred from its year-round NDVI (green since October), so the label is our best guess, not a farmer's statement. Replace with a real farmer's field (crop, sowing and last irrigation from them) when you have one. The server analyses these at start-up and every few hours so the demo never waits for satellite reads. A sample with \"replay\" opens straight into Season Replay for that past season; its crop and dates were read from the field's NDVI curve (previous crop cleared early Dec 2025, peak early Mar, harvest by late Apr 2026).",
+  "samples": [
+    {
+      "id": "faisalabad-sugarcane",
+      "name": {
+        "ur": "نمونہ: گنا، فیصل آباد",
+        "roman_ur": "Namoona: ganna, Faisalabad",
+        "en": "Sample: sugarcane, Faisalabad"
+      },
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.246148,
+              31.330334
+            ],
+            [
+              73.247615,
+              31.331113
+            ],
+            [
+              73.247826,
+              31.3307
+            ],
+            [
+              73.246423,
+              31.32983
+            ],
+            [
+              73.246148,
+              31.330334
+            ]
+          ]
+        ]
+      },
+      "crop": "sugarcane",
+      "sowingDate": "2026-03-01",
+      "soil": "loam",
+      "irrigations": [
+        {
+          "date": "2026-11-14",
+          "depth_mm": null
+        }
+      ]
+    },
+    {
+      "id": "faisalabad-wheat-replay",
+      "name": {
+        "ur": "نمونہ: پچھلے سال کی گندم، فیصل آباد",
+        "roman_ur": "Namoona: pichlay saal ki gandum, Faisalabad",
+        "en": "Sample: last season's wheat, Faisalabad"
+      },
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.205775,
+              31.300078
+            ],
+            [
+              73.20644,
+              31.300353
+            ],
+            [
+              73.206865,
+              31.299603
+            ],
+            [
+              73.206225,
+              31.299328
+            ],
+            [
+              73.205775,
+              31.300078
+            ]
+          ]
+        ]
+      },
+      "crop": "wheat",
+      "sowingDate": "2025-12-05",
+      "soil": "loam",
+      "irrigations": [],
+      "replay": {
+        "endDate": "2026-04-20"
+      }
+    }
+  ]
+}

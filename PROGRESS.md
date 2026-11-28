@@ -200,6 +200,70 @@ Resume point: read the latest entry, then "Next steps".
   previous branch. **Merge in order #1 -> #6**; after each merge, change the next PR's base to `develop`.
   Nothing is merged into `develop` yet: teammates should start from `feature/frontend-map`.
 
+## 2026-11-23 — Judge review + P1 fixes (branch `feature/server-accounts`, local only)
+- New: daily reminder (notification at a chosen time + "today's check" banner), field diary (one entry per checked
+  day, 30-day strip, grouped by crop season), redesigned water chart (bands, forecast, today, irrigation markers,
+  translated labels, plain-language help).
+- Fixes: port 8000 served a stale cached app (index.html now `no-cache`, hashed assets immutable); "I irrigated"
+  today still said "irrigate today" (today counts once logged); daily result cache versioned (`RESULT_VERSION`).
+- Judge-style review scored 67/100. P1 done:
+  1. **Unknown irrigation history**: no irrigation logged since sowing + model already dry → no red alarm; asks
+     "When did you last irrigate?" (form field + inline question on the status card), low confidence.
+  2. **Sample field** (`backend/app/data/samples.json`, real 2.2-acre field near Faisalabad, sugarcane inferred from
+     NDVI): `/api/samples`, warmed at start-up and every 3 h (`WARM_SAMPLES`); "Try a sample field" opens in ~0.15 s.
+  3. **No English in Urdu mode**: About page in 3 languages, legends, status pill, note codes, error text;
+     163 Urdu strings contain no Latin letters.
+  4. README rewritten; docs/validation.md, docs/demo-script.md, screenshot; unused env keys removed.
+- Tests: 161 pass. Verified in the browser: sample flow, ask-last-irrigation flow, Urdu dashboard.
+- Next: Season Replay screen (P2), edge-pixel trimming, water-saved metric, deploy a public URL, replace the sample
+  with a real farmer's field.
+
+## 2026-11-24 — Season Replay (P2), same branch, local only
+- `/api/replay` (`replay.py`, `waterbalance.simulate_season`): season from sowing to end day by day with observed
+  weather; policy "app" (irrigate when deficit reaches RAW) vs "fixed" (every N days, per-crop default in
+  crops.json `habit_interval_days`: wheat 21, sugarcane 14, cotton 15, maize 12, rice 7). Same depth per irrigation
+  (default 75 mm); reports irrigations, water, water lost below roots, stress days, m³ saved, weekly snapshots.
+  Weekly NDVI warnings re-clean the series truncated at each week (no future images). Daily-cached.
+- Rule fix found by the replay: NDVI drops in the initial stage are ignored (previous crop / land preparation).
+  `RESULT_VERSION` 4.
+- New sample "last season's wheat" (real 1.6-acre field, wheat signature in NDVI: cleared early Dec 2025, peak
+  0.72 early Mar, 0.30 late Apr). Replay: app 3 irrigations vs 21-day habit 6; 0 vs 6 stress days; 225 mm /
+  ~1,450 m³ saved. Warmed at start-up with the sugarcane sample.
+- Frontend: Season Replay screen (summary, 3 stats, debounced sliders, soil-water chart app vs habit, crop-health
+  chart with warnings, weekly list, limits), dashboard button, replay sample opens straight into it. Urdu: 199
+  strings, no Latin letters; Urdu replay screen checked in the browser.
+- Tests: 171 pass. First real replay ~9 s; cached ~1–2 s.
+
+## 2026-11-24 — Edge-pixel trimming for zones (same branch, local only)
+- `zones.interior_mask`: pixels with any of their 8 neighbours outside the field or cloud-masked are left out of
+  zones (the zones map leaves them uncoloured). Under 20 inner pixels → zones not reported (`n_inner_pixels`).
+  `n_pixels` stays the whole field (confidence). `RESULT_VERSION` 5.
+- Same-image comparison on 3 real outlines: edge pixels are contaminated (wheat field edge median 0.33 vs 0.63
+  inside); sugarcane sample weak share 5.6 % → 0 %. Wheat field (36.7 %) and old test square (41.5 %) still
+  flagged: their outlines span more than one plot. Correction to the judge review: the 41 % "weak patch" was the
+  multi-plot outline, not edge pixels.
+- Tests: 174 pass (road-like edge ring not a weak patch, cloud-hole rim trimmed, small field → no zones).
+
+## 2026-11-24 — Water-saved metric (same branch, local only)
+- Replay summary adds `saved_irrigations` and `saved_pump_hours` (`PUMP_M3_PER_HOUR`, default 102 = 1 cusec).
+  `RESULT_VERSION` 6.
+- Dashboard card "Water saved this season" (season-so-far replay): irrigations app vs habit, m³, tubewell hours;
+  rupees only if the farmer enters their cost per pumping hour (kept in this phone's settings). Same figures on the
+  Season Replay screen. Live samples also warm their season-so-far replay (card 9.4 s → 1.5 s).
+- Sugarcane sample: 14 vs 19 irrigations, 3,396 m³, ~33 pump hours. Urdu card checked: no Latin letters (208 strings).
+- Tests: 174 pass.
+
+## 2026-11-24 — Deploy prep + demo rehearsal (same branch, local only)
+- Hosting: Hugging Face free tier no longer runs Docker Spaces (needs PRO; nothing was created). Chosen: website on
+  Vercel (`frontend/vercel.json`), backend on Render free (`render.yaml`, Oregon, 1 analysis at a time). Cold warm-up
+  of both samples peaked at 188 MB (limit 512 MB). Dockerfile: VOLUME line removed. Guide: docs/deploy.md.
+- Rate limit behind a proxy uses the proxy-appended X-Forwarded-For entry (`TRUSTED_PROXY_HOPS`), not the
+  client-supplied first one.
+- Rehearsal of docs/demo-script.md on the production build found and fixed: replay slider 7.5 s (past-season
+  weather re-downloaded: now cached 30 days in `weather_past`) → 0.6 s; first "Listen" 7.2 s (warm-up now prepares
+  the sample's Urdu audio) → 0.1 s; console 404 for optional /farm.jpg (photo now opt-in).
+- Tests: 177 pass. Not deployed yet: needs push, Render Blueprint (user) and `vercel login` (user).
+
 ## Next steps
 0. ~~Push on Nov 16~~ done. ~~Invite teammates~~ done 2026-11-16: arfazia, izzahahmed, MAnasKamran,
    Hanizakkk invited with **write** access (pending until each accepts the email invite or visits

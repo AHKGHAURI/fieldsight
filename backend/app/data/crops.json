@@ -1,13 +1,148 @@
 {
   "_note": "APPROXIMATE FAO-56 style values from the build guide (section 5.3). Typical textbook assumptions, not local truth: to be reviewed by an agronomist / extension officer. Source: FAO Irrigation and Drainage Paper 56.",
   "depletion_fraction_p": 0.5,
-  "soil_taw_mm_per_m": {"sandy": 80, "loam": 150, "clay": 180},
-  "stage_names": ["initial", "development", "mid-season", "late-season"],
+  "soil_taw_mm_per_m": {
+    "sandy": 80,
+    "loam": 150,
+    "clay": 180
+  },
+  "stage_names": [
+    "initial",
+    "development",
+    "mid-season",
+    "late-season"
+  ],
   "crops": {
-    "wheat":     {"root_depth_m": 0.8, "kc_stages": [[0, 20, 0.40], [20, 45, 0.75], [45, 105, 1.15], [105, 135, 0.40]]},
-    "maize":     {"root_depth_m": 0.8, "kc_stages": [[0, 20, 0.30], [20, 55, 0.80], [55, 105, 1.20], [105, 125, 0.50]]},
-    "cotton":    {"root_depth_m": 1.0, "kc_stages": [[0, 30, 0.35], [30, 80, 0.80], [80, 140, 1.15], [140, 180, 0.65]]},
-    "rice":      {"root_depth_m": 0.4, "kc_stages": [[0, 20, 1.05], [20, 50, 1.10], [50, 100, 1.20], [100, 125, 0.80]]},
-    "sugarcane": {"root_depth_m": 1.0, "kc_stages": [[0, 40, 0.40], [40, 120, 0.90], [120, 270, 1.25], [270, 360, 0.75]]}
-  }
+    "wheat": {
+      "root_depth_m": 0.8,
+      "kc_stages": [
+        [
+          0,
+          20,
+          0.4
+        ],
+        [
+          20,
+          45,
+          0.75
+        ],
+        [
+          45,
+          105,
+          1.15
+        ],
+        [
+          105,
+          135,
+          0.4
+        ]
+      ],
+      "habit_interval_days": 21
+    },
+    "maize": {
+      "root_depth_m": 0.8,
+      "kc_stages": [
+        [
+          0,
+          20,
+          0.3
+        ],
+        [
+          20,
+          55,
+          0.8
+        ],
+        [
+          55,
+          105,
+          1.2
+        ],
+        [
+          105,
+          125,
+          0.5
+        ]
+      ],
+      "habit_interval_days": 12
+    },
+    "cotton": {
+      "root_depth_m": 1.0,
+      "kc_stages": [
+        [
+          0,
+          30,
+          0.35
+        ],
+        [
+          30,
+          80,
+          0.8
+        ],
+        [
+          80,
+          140,
+          1.15
+        ],
+        [
+          140,
+          180,
+          0.65
+        ]
+      ],
+      "habit_interval_days": 15
+    },
+    "rice": {
+      "root_depth_m": 0.4,
+      "kc_stages": [
+        [
+          0,
+          20,
+          1.05
+        ],
+        [
+          20,
+          50,
+          1.1
+        ],
+        [
+          50,
+          100,
+          1.2
+        ],
+        [
+          100,
+          125,
+          0.8
+        ]
+      ],
+      "habit_interval_days": 7
+    },
+    "sugarcane": {
+      "root_depth_m": 1.0,
+      "kc_stages": [
+        [
+          0,
+          40,
+          0.4
+        ],
+        [
+          40,
+          120,
+          0.9
+        ],
+        [
+          120,
+          270,
+          1.25
+        ],
+        [
+          270,
+          360,
+          0.75
+        ]
+      ],
+      "habit_interval_days": 14
+    }
+  },
+  "_note_habit": "habit_interval_days: a typical fixed irrigation interval used only as the comparison in Season Replay (our assumption for Punjab; the app lets the user change it)."
 }
