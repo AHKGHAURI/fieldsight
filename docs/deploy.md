@@ -77,7 +77,7 @@ phone browser ──► https://<project>.vercel.app                     (React 
 (Hugging Face Spaces was the first plan, but its free tier no longer runs Docker Spaces; it needs PRO.)
 
 ## 1. Backend: Render (free)
-1. Render dashboard → **New → Blueprint** → connect GitHub and allow access to `AHKGHAURI/fasal-nigehbaan`.
+1. Render dashboard → **New → Blueprint** → connect GitHub and allow access to `AHKGHAURI/fieldsight` (renamed from `fasal-nigehbaan` on 28 Nov 2026).
 2. Pick the repo; Render reads [`render.yaml`](../render.yaml) (service `fieldsight-api`, Docker, free,
    Oregon, branch `feature/server-accounts` — change to `main` after merging).
 3. When asked, fill `CORS_ORIGINS` with the Vercel URL (you can add it after step 2.3) and, optionally,

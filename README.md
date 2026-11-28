@@ -1,6 +1,6 @@
 # FieldSight — Satellite Crop Health & Irrigation Advisor
 
-*Formerly "Fasal Nigehbaan" (the repository keeps that name).*
+*Formerly "Fasal Nigehbaan". Repository: [github.com/AHKGHAURI/fieldsight](https://github.com/AHKGHAURI/fieldsight).*
 
 > "We watch your field from space every few days and tell you, in Urdu, whether your crop is healthy and when it needs water."
 
